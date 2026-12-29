@@ -78,7 +78,9 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: |
-          makensis installer.nsi
+          $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
+          & $nsis installer.nsi
           Move-Item -Force "Koh-Ecosystem-Setup-1.1.0.exe" "release-assets/Koh-Ecosystem-Setup-1.1.0.exe"
 
       - name: Phát hành trọn bộ 18 tệp .exe lên GitHub Releases (v1.1.0)
