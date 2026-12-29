@@ -431,6 +431,7 @@
       </div>
       <div class="tools" style="margin-bottom:16px">
         <button type="button" class="btn primary" id="mgOpen">${app.running ? 'Mở lại cửa sổ' : 'Khởi chạy'}</button>
+        <a class="btn" style="text-decoration:none" href="https://github.com/tranhiepcapital/koh-ecosystem/releases/latest/download/${encodeURIComponent(app.name.replace(/\s+/g, '-'))}.exe" target="_blank" rel="noopener">Tải ${app.name}.exe</a>
         <button type="button" class="btn" id="mgPin">${app.pinned ? 'Bỏ ghim' : 'Ghim lên đầu'}</button>
         ${app.running ? '<button type="button" class="btn danger" id="mgClose">Đóng ứng dụng</button>' : ''}
         <button type="button" class="btn danger" id="mgHide">Ẩn ứng dụng</button>
@@ -957,6 +958,68 @@
     saveState();
     applyTheme();
   };
+  // Hộp thoại Tải bản Windows (.exe) — kết nối trực tiếp GitHub Releases
+  function openDownloadExeSheet() {
+    openSheet('Tải bản Windows (.exe) — Koh Ecosystem', { wide: true });
+    const repo = 'tranhiepcapital/koh-ecosystem';
+    const base = `https://github.com/${repo}/releases/latest/download`;
+    sheetBody.innerHTML = `
+      <div class="parts">
+        <section class="card phone-card">
+          <div class="line-up">
+            <div>
+              <b>Bộ cài đặt trọn gói Windows (NSIS Setup)</b>
+              <small>Gồm Koh OS.exe + đủ 16 ứng dụng Koh *.exe + trình gỡ Go-cai-dat.exe</small>
+            </div>
+            <a class="btn primary" style="text-decoration:none" href="${base}/Koh-Ecosystem-Setup-1.1.0.exe" target="_blank" rel="noopener">Tải Koh-Ecosystem-Setup-1.1.0.exe</a>
+          </div>
+          <small id="exeReleaseStatus">Đang kiểm tra trạng thái bản phát hành trên GitHub Releases...</small>
+        </section>
+
+        <section class="card phone-card">
+          <b>Tải riêng từng ứng dụng (.exe độc lập)</b>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
+            ${DEFAULT_APPS.map(a => `
+              <a class="btn" style="justify-content:space-between;text-decoration:none" href="${base}/${encodeURIComponent(a.name.replace(/\s+/g, '-'))}.exe" target="_blank" rel="noopener">
+                <span>${a.name}</span>
+                <small>.exe</small>
+              </a>`).join('')}
+          </div>
+        </section>
+      </div>`;
+
+    fetch(`https://api.github.com/repos/${repo}/releases/latest`)
+      .then(r => r.ok ? r.json() : null)
+      .then(rel => {
+        const st = sheetBody.querySelector('#exeReleaseStatus');
+        if (!st) return;
+        if (rel && Array.isArray(rel.assets) && rel.assets.length) {
+          st.innerHTML = `Đã sẵn sàng bản phát hành <b>${rel.tag_name}</b> (${rel.assets.length} tệp .exe biên dịch trực tiếp từ GitHub Actions).`;
+        } else {
+          st.innerHTML = `Đang biên dịch bản Windows .exe tự động trên <a href="https://github.com/${repo}/actions" target="_blank" rel="noopener">GitHub Actions</a> — sau vài phút các nút tải sẽ kích hoạt ngay.`;
+        }
+      })
+      .catch(() => {
+        const st = sheetBody.querySelector('#exeReleaseStatus');
+        if (st) st.textContent = 'Mở trực tiếp trang GitHub Releases để tải các tệp .exe.';
+      });
+
+    const btnRel = document.createElement('a');
+    btnRel.className = 'btn';
+    btnRel.style.textDecoration = 'none';
+    btnRel.href = `https://github.com/${repo}/releases`;
+    btnRel.target = '_blank';
+    btnRel.rel = 'noopener';
+    btnRel.textContent = 'Mở trang GitHub Releases';
+
+    const btnClose = document.createElement('button');
+    btnClose.className = 'btn primary';
+    btnClose.textContent = 'Đóng';
+    btnClose.onclick = closeSheet;
+    sheetActions.append(btnRel, btnClose);
+  }
+
+  document.getElementById('btnDownloadExe').onclick = openDownloadExeSheet;
   document.getElementById('btnUpdates').onclick = openUpdatesSheet;
   document.getElementById('btnSettings').onclick = openSettingsSheet;
   document.getElementById('btnPhone').onclick = openPhoneSheet;
@@ -1033,6 +1096,11 @@
     openAddAppSheet(name);
   });
 
-  // Khởi tạo lần đầu
+  // Khởi tạo lần đầu & hỗ trợ mở trực tiếp 1 app khi chạy tệp Koh *.exe độc lập
   renderAll();
+  const urlApp = new URLSearchParams(window.location.search).get('app');
+  const standaloneApp = window.__KOH_STANDALONE_APP__ || urlApp;
+  if (standaloneApp && state.apps.some(a => a.id === standaloneApp)) {
+    setTimeout(() => launchApp(standaloneApp), 80);
+  }
 })();

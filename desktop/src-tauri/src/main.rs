@@ -1,0 +1,160 @@
+// Nhân bản địa Tauri 2 cho Koh OS.exe và 16 tệp Koh *.exe
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use serde::Serialize;
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+use tauri::Manager;
+
+#[derive(Serialize)]
+struct HostInfo {
+    os: String,
+    arch: String,
+    exe_name: String,
+    app_id: Option<String>,
+    root_dir: String,
+    cpu_threads: usize,
+}
+
+#[derive(Serialize)]
+struct InstalledApp {
+    name: String,
+    group: String,
+    about: String,
+    exe_path: String,
+}
+
+// Ánh xạ tên tệp .exe sang mã ứng dụng khi mở độc lập từng app Koh *.exe
+fn map_exe_to_app_id(stem: &str) -> Option<&'static str> {
+    match stem.to_lowercase().as_str() {
+        "koh mail" | "koh-mail" => Some("thu-dien-tu"),
+        "koh office" | "koh-office" => Some("van-phong"),
+        "koh pdf" | "koh-pdf" => Some("tai-lieu-pdf"),
+        "koh cleaner" | "koh-cleaner" => Some("don-dep-he-thong"),
+        "koh key" | "koh-key" => Some("bo-go-viet"),
+        "koh pc monitor" | "koh-pc-monitor" => Some("giam-sat-may"),
+        "koh drive" | "koh-drive" => Some("dong-bo-dam-may"),
+        "koh internet" | "koh-internet" => Some("trinh-duyet-ho-so"),
+        "koh convert" | "koh-convert" => Some("chuyen-doi"),
+        "koh files" | "koh-files" => Some("quan-ly-tep"),
+        "koh light" | "koh-light" => Some("chinh-sua-anh"),
+        "koh proxy" | "koh-proxy" => Some("may-chu-proxy"),
+        "koh remote" | "koh-remote" => Some("dieu-khien-tu-xa"),
+        "koh video" | "koh-video" => Some("bien-tap-phim"),
+        "koh zip" | "koh-zip" => Some("nen-giai-nen"),
+        "koh music" | "koh-music" => Some("trinh-phat-nhac"),
+        _ => None,
+    }
+}
+
+fn current_app_context() -> (String, Option<String>, PathBuf) {
+    let exe = env::current_exe().unwrap_or_else(|_| PathBuf::from("Koh OS.exe"));
+    let stem = exe
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Koh OS")
+        .to_string();
+    let dir = exe
+        .parent()
+        .map(|p| p.to_path_buf())
+        .unwrap_or_else(|| PathBuf::from("."));
+
+    // Cho phép truyền tham số --app=<id> hoặc tự nhận diện theo tên tệp Koh *.exe
+    let arg_app = env::args().find_map(|a| a.strip_prefix("--app=").map(|s| s.to_string()));
+    let app_id = arg_app.or_else(|| map_exe_to_app_id(&stem).map(|s| s.to_string()));
+    (stem, app_id, dir)
+}
+
+#[tauri::command]
+fn get_host_info() -> HostInfo {
+    let (exe_name, app_id, dir) = current_app_context();
+    HostInfo {
+        os: env::consts::OS.to_string(),
+        arch: env::consts::ARCH.to_string(),
+        exe_name,
+        app_id,
+        root_dir: dir.to_string_lossy().to_string(),
+        cpu_threads: std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(1),
+    }
+}
+
+#[tauri::command]
+fn list_installed_apps() -> Vec<InstalledApp> {
+    let (_, _, dir) = current_app_context();
+    let mut results = Vec::new();
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                let manifest = path.join("koh-app.json");
+                if manifest.exists() {
+                    if let Ok(raw) = fs::read_to_string(&manifest) {
+                        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&raw) {
+                            let name = path
+                                .file_name()
+                                .and_then(|s| s.to_str())
+                                .unwrap_or("Koh App")
+                                .to_string();
+                            let exe_path = path.join(format!("{}.exe", name));
+                            results.push(InstalledApp {
+                                name,
+                                group: v["group"].as_str().unwrap_or("Công cụ").to_string(),
+                                about: v["about"].as_str().unwrap_or("").to_string(),
+                                exe_path: exe_path.to_string_lossy().to_string(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+    results
+}
+
+#[tauri::command]
+fn launch_exe(path: String) -> Result<(), String> {
+    Command::new(&path)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Không thể khởi chạy {}: {}", path, e))
+}
+
+#[tauri::command]
+fn open_folder(path: String) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    let res = Command::new("explorer").arg(&path).spawn();
+    #[cfg(target_os = "macos")]
+    let res = Command::new("open").arg(&path).spawn();
+    #[cfg(target_os = "linux")]
+    let res = Command::new("xdg-open").arg(&path).spawn();
+    res.map(|_| ())
+        .map_err(|e| format!("Không mở được thư mục: {}", e))
+}
+
+fn main() {
+    let (exe_name, app_id, _) = current_app_context();
+    tauri::Builder::default()
+        .setup(move |app| {
+            if let Some(win) = app.get_webview_window("main") {
+                if let Some(ref id) = app_id {
+                    let _ = win.set_title(&exe_name);
+                    let _ = win.eval(&format!("window.__KOH_STANDALONE_APP__ = {:?};", id));
+                } else {
+                    let _ = win.set_title("Koh Ecosystem");
+                }
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_host_info,
+            list_installed_apps,
+            launch_exe,
+            open_folder
+        ])
+        .run(tauri::generate_context!())
+        .expect("Lỗi khởi chạy Koh Ecosystem");
+}

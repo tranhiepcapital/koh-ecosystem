@@ -1,0 +1,94 @@
+name: Build Koh Ecosystem Windows (.exe)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '*.html'
+      - '*.css'
+      - '*.js'
+      - '.github/workflows/build-windows-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout mã nguồn
+        uses: actions/checkout@v4
+
+      - name: Cài đặt Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Chuẩn bị thư mục frontend cho Tauri
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path desktop/dist | Out-Null
+          Copy-Item index.html, styles.css, app.js, miniapps.js, koh-light.js, koh-apps-core.js, koh-apps-tools.js desktop/dist/
+
+      - name: Biên dịch nhân Tauri 2 (Windows x64 .exe)
+        working-directory: desktop/src-tauri
+        shell: pwsh
+        run: |
+          cargo build --release
+
+      - name: Đóng gói Koh OS.exe và 16 ứng dụng Koh *.exe kèm koh-app.json
+        shell: pwsh
+        run: |
+          $bin = "desktop/src-tauri/target/release/koh-ecosystem.exe"
+          $stage = "desktop/stage"
+          $releaseDir = "desktop/release-assets"
+          New-Item -ItemType Directory -Force -Path $stage, $releaseDir | Out-Null
+
+          Copy-Item $bin "$stage/Koh OS.exe"
+          Copy-Item $bin "$releaseDir/Koh-OS.exe"
+
+          $apps = @(
+            @{ name="Koh Mail";       slug="Koh-Mail.exe";       group="Văn phòng"; about="Đọc, soạn và tìm thư nhiều tài khoản, hoàn tác gửi 5 giây, trợ lý viết thư" },
+            @{ name="Koh Office";     slug="Koh-Office.exe";     group="Văn phòng"; about="Văn bản kèm kiểm tra Thể thức Nghị định 30, bảng tính và trình chiếu" },
+            @{ name="Koh PDF";        slug="Koh-PDF.exe";        group="Văn phòng"; about="Đọc, đánh dấu phân loại và xuất ghi chú PDF theo số trang" },
+            @{ name="Koh Cleaner";    slug="Koh-Cleaner.exe";    group="Hệ thống";  about="Dọn rác bộ nhớ tạm theo dung lượng thật và gỡ ứng dụng an toàn" },
+            @{ name="Koh Key";        slug="Koh-Key.exe";        group="Hệ thống";  about="Gõ tiếng Việt Telex, VNI, chuyển mã Unicode/Tổ hợp, gõ tắt và loại trừ" },
+            @{ name="Koh PC Monitor"; slug="Koh-PC-Monitor.exe"; group="Hệ thống";  about="Biểu đồ CPU/FPS 60 giây, giải phóng RAM và theo dõi sức khỏe lưu trữ" },
+            @{ name="Koh Drive";      slug="Koh-Drive.exe";      group="Internet";  about="Chép tệp giữa máy, NAS và đám mây kèm hàng đợi và kiểm tra SHA-256" },
+            @{ name="Koh Internet";   slug="Koh-Internet.exe";   group="Internet";  about="Hồ sơ trình duyệt tách biệt, nhân bản/xuất JSON, proxy và tài khoản" },
+            @{ name="Koh Convert";    slug="Koh-Convert.exe";    group="Công cụ";   about="Đổi định dạng PNG/JPEG/WebP, đổi kích thước và nén dung lượng ảnh" },
+            @{ name="Koh Files";      slug="Koh-Files.exe";      group="Công cụ";   about="Duyệt, cắt, chép, dán, đổi tên, thùng rác, hoàn tác và tìm không dấu" },
+            @{ name="Koh Light";      slug="Koh-Light.exe";      group="Công cụ";   about="Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI" },
+            @{ name="Koh Proxy";      slug="Koh-Proxy.exe";      group="Công cụ";   about="Cấu hình HTTP và SOCKS5 IPv4/IPv6, xuất tệp .PAC và xác thực 6 số" },
+            @{ name="Koh Remote";     slug="Koh-Remote.exe";     group="Công cụ";   about="Mã phiên 9 số và xem/chia sẻ màn hình máy tính từ xa" },
+            @{ name="Koh Video";      slug="Koh-Video.exe";      group="Công cụ";   about="Dòng thời gian cắt tại vạch phát, phụ đề, hoàn tác và chụp đứng hình PNG" },
+            @{ name="Koh Zip";        slug="Koh-Zip.exe";        group="Công cụ";   about="Nén .ZIP, soi mục lục chống đường dẫn độc hại và lịch sử an toàn" },
+            @{ name="Koh Music";      slug="Koh-Music.exe";      group="Giải trí";  about="Phát nhạc cục bộ, bộ chỉnh âm 5 mẫu chuẩn, hẹn giờ tắt và lời bài hát" }
+          )
+
+          foreach ($a in $apps) {
+            $dir = Join-Path $stage $a.name
+            New-Item -ItemType Directory -Force -Path $dir | Out-Null
+            Copy-Item $bin (Join-Path $dir "$($a.name).exe")
+            Copy-Item $bin (Join-Path $releaseDir $a.slug)
+            @{ group = $a.group; about = $a.about } | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 (Join-Path $dir "koh-app.json")
+          }
+
+      - name: Tạo bộ cài đặt Windows NSIS (Koh-Ecosystem-Setup-1.1.0.exe)
+        working-directory: desktop
+        shell: pwsh
+        run: |
+          makensis installer.nsi
+          Move-Item -Force "Koh-Ecosystem-Setup-1.1.0.exe" "release-assets/Koh-Ecosystem-Setup-1.1.0.exe"
+
+      - name: Phát hành trọn bộ 18 tệp .exe lên GitHub Releases (v1.1.0)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.1.0
+          name: Koh Ecosystem v1.1.0 (Bộ cài Windows + 16 Koh *.exe)
+          body: |
+            Bộ cài đặt Windows chính thức cho **Koh Ecosystem v1.1.0**:
+            - `Koh-Ecosystem-Setup-1.1.0.exe`: Bộ cài đặt trọn gói (gồm `Koh OS.exe` + 16 ứng dụng `Koh *.exe` + `Go-cai-dat.exe`).
+            - 16 tệp `.exe` chạy độc lập từng ứng dụng (`Koh-Mail.exe`, `Koh-Office.exe`, `Koh-Light.exe`, ...).
+          files: desktop/release-assets/*.exe
+          overwrite_files: true

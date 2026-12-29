@@ -1,6 +1,8 @@
 .git
 .gitignore
+.github
 .wrangler
+desktop
 wrangler.jsonc
 README.md
 .assetsignore
