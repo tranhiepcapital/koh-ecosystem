@@ -912,7 +912,7 @@ input[role="switch"]:checked::after { transform: translateX(18px); }
   .dock { max-width: calc(100% - 12px); padding: 4px; }
   .dock .segmented button { min-height: 34px; padding: 0 8.5px; font-size: 12px; }
   .dock .segmented button svg { display: none; }
-  .pair, .miniapp-grid, .pairing-grid { grid-template-columns: 1fr; }
+  .pair, .miniapp-grid, .pairing-grid, .kl-layout { grid-template-columns: 1fr !important; }
   .qr-box { margin: 0 auto; }
   .offers li { grid-template-columns: 40px minmax(0, 1fr); }
   .offers .tools { grid-column: 2; }

@@ -32,7 +32,7 @@
 
     { id: 'chuyen-doi', name: 'Đổi Định Dạng Tệp', group: 'Công cụ', about: 'Đổi định dạng ảnh, PDF, phim, âm thanh ngay trên máy', version: '1.0.3', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
     { id: 'quan-ly-tep', name: 'Quản Lý Tệp', group: 'Công cụ', about: 'Duyệt, chép, chuyển, tìm tệp theo tên và xem dung lượng ổ đĩa', version: '1.0.4', color: '#257de0', pinned: false, fresh: 'no', icon: 'folder' },
-    { id: 'chinh-sua-anh', name: 'Phòng Ảnh Sáng', group: 'Công cụ', about: 'Quản lý, chỉnh màu, xuất ảnh chất lượng cao', version: '1.0.2', color: '#ee7fac', pinned: false, fresh: 'no', icon: 'photo' },
+    { id: 'chinh-sua-anh', name: 'Koh Light', group: 'Công cụ', about: 'Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI', version: '1.1.0', color: '#ee7fac', pinned: true, fresh: 'updated', icon: 'photo' },
     { id: 'may-chu-proxy', name: 'Chuyển Tiếp Mạng', group: 'Công cụ', about: 'Cấu hình chuyển tiếp IPv4 và IPv6 trên máy nội bộ', version: '1.0.0', color: '#46546a', pinned: false, fresh: 'no', icon: 'network' },
     { id: 'dieu-khien-tu-xa', name: 'Điều Khiển Từ Xa', group: 'Công cụ', about: 'Xem và điều khiển máy tính từ xa trong mạng riêng', version: '1.0.1', color: '#6a4ce2', pinned: false, fresh: 'no', icon: 'remote' },
     { id: 'bien-tap-phim', name: 'Biên Tập Phim', group: 'Công cụ', about: 'Cắt ghép, thêm chữ, phụ đề và xem trước phim', version: '1.0.2', color: '#f47230', pinned: false, fresh: 'no', icon: 'video' },
@@ -65,7 +65,16 @@
   function loadState() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (raw && Array.isArray(raw.apps)) return raw;
+      if (raw && Array.isArray(raw.apps)) {
+        // Cập nhật tên Koh Light nếu đang dùng bộ nhớ cũ
+        const lightApp = raw.apps.find(a => a.id === 'chinh-sua-anh');
+        if (lightApp && lightApp.name === 'Phòng Ảnh Sáng') {
+          lightApp.name = 'Koh Light';
+          lightApp.version = '1.1.0';
+          lightApp.about = 'Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI';
+        }
+        return raw;
+      }
     } catch (_) {}
     return {
       apps: DEFAULT_APPS.map(a => ({ ...a, note: '', hidden: false, running: false, lastOpened: null })),

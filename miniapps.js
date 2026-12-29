@@ -905,90 +905,12 @@
       return;
     }
 
-    // 11. PHÒNG ẢNH SÁNG (Chỉnh màu + Xoay 90° + Lật ngang + Xuất PNG)
+    // 11. KOH LIGHT (Chuyển sang bộ xử lý ảnh chuyên sâu 1:1 koh-light.js)
     if (app.id === 'chinh-sua-anh') {
-      container.innerHTML = `
-        <div class="miniapp-wrap">
-          <div class="miniapp-banner">
-            <span><b>Phòng chỉnh ảnh Canvas:</b> Điều chỉnh ánh sáng, tương phản, bão hoà, làm mờ, xoay/lật và xuất ảnh PNG thật.</span>
-            <span class="badge good">Hoạt động thực tế</span>
-          </div>
-          <label class="field"><span>Mở ảnh từ máy (hoặc chỉnh ngay trên ảnh mẫu)</span><input type="file" id="maPhotoFile" accept="image/*" /></label>
-          <div class="miniapp-grid">
-            <canvas id="maPhotoCanvas" class="miniapp-canvas" width="480" height="300"></canvas>
-            <div class="form">
-              <label class="field"><span>Độ sáng (<b id="vBr">100%</b>)</span><input type="range" id="rBr" min="40" max="180" value="100"/></label>
-              <label class="field"><span>Tương phản (<b id="vCt">100%</b>)</span><input type="range" id="rCt" min="40" max="180" value="100"/></label>
-              <label class="field"><span>Bão hoà (<b id="vSt">100%</b>)</span><input type="range" id="rSt" min="0" max="200" value="100"/></label>
-              <label class="field"><span>Làm mờ (<b id="vBl">0px</b>)</span><input type="range" id="rBl" min="0" max="10" value="0"/></label>
-              <div class="tools">
-                <button type="button" class="btn" id="maPhotoFlip">Lật ngang</button>
-                <button type="button" class="btn" id="maPhotoReset">Đặt lại</button>
-                <button type="button" class="btn primary" id="maPhotoExport">Xuất PNG</button>
-              </div>
-            </div>
-          </div>
-        </div>`;
-
-      const cv = container.querySelector('#maPhotoCanvas');
-      const ctx = cv.getContext('2d');
-      const rBr = container.querySelector('#rBr');
-      const rCt = container.querySelector('#rCt');
-      const rSt = container.querySelector('#rSt');
-      const rBl = container.querySelector('#rBl');
-      let srcImg = null;
-      let flipX = false;
-
-      function ve() {
-        ctx.save();
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        ctx.filter = `brightness(${rBr.value}%) contrast(${rCt.value}%) saturate(${rSt.value}%) blur(${rBl.value}px)`;
-        if (flipX) { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
-        if (srcImg) {
-          cv.width = srcImg.width; cv.height = srcImg.height;
-          if (flipX) { ctx.translate(cv.width, 0); ctx.scale(-1, 1); }
-          ctx.filter = `brightness(${rBr.value}%) contrast(${rCt.value}%) saturate(${rSt.value}%) blur(${rBl.value}px)`;
-          ctx.drawImage(srcImg, 0, 0);
-        } else {
-          const g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
-          g.addColorStop(0, '#257de0'); g.addColorStop(0.55, '#6a4ce2'); g.addColorStop(1, '#f47230');
-          ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
-          ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = '600 22px "Fira Sans", sans-serif';
-          ctx.fillText('Koh Ecosystem — Phòng Ảnh Sáng', 72, 155);
-        }
-        ctx.restore();
+      if (typeof window.renderKohLight === 'function') {
+        window.renderKohLight(container, notify);
+        return;
       }
-      ve();
-
-      [rBr, rCt, rSt, rBl].forEach(el => {
-        el.oninput = () => {
-          container.querySelector('#vBr').textContent = rBr.value + '%';
-          container.querySelector('#vCt').textContent = rCt.value + '%';
-          container.querySelector('#vSt').textContent = rSt.value + '%';
-          container.querySelector('#vBl').textContent = rBl.value + 'px';
-          ve();
-        };
-      });
-      container.querySelector('#maPhotoFile').onchange = (e) => {
-        const f = e.target.files?.[0];
-        if (!f) return;
-        const img = new Image();
-        img.onload = () => { srcImg = img; ve(); };
-        img.src = URL.createObjectURL(f);
-      };
-      container.querySelector('#maPhotoFlip').onclick = () => { flipX = !flipX; ve(); };
-      container.querySelector('#maPhotoReset').onclick = () => {
-        flipX = false; rBr.value = 100; rCt.value = 100; rSt.value = 100; rBl.value = 0;
-        rBr.dispatchEvent(new Event('input'));
-      };
-      container.querySelector('#maPhotoExport').onclick = () => {
-        const a = document.createElement('a');
-        a.href = cv.toDataURL('image/png');
-        a.download = 'anh-phong-sang.png';
-        a.click();
-        notify('Đã xuất ảnh PNG.');
-      };
-      return;
     }
 
     // 12. CHUYỂN TIẾP MẠNG (Proxy IPv4/IPv6 + Sinh tệp cấu hình .PAC thật)
