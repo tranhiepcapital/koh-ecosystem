@@ -182,6 +182,52 @@ fn export_video_ffmpeg(input: String, output: String, start: f64, duration: f64)
     }
 }
 
+#[tauri::command]
+fn get_pc_monitor_snapshot() -> Result<serde_json::Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let script = r#"
+$cpu = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
+$os = Get-CimInstance Win32_OperatingSystem
+$ramTotal = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
+$ramUsed = [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB, 1)
+$procs = Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 8 | ForEach-Object { @{ name=$_.ProcessName; ram_mb=[math]::Round($_.WorkingSet64/1MB,1); cpu_sec=[math]::Round($_.CPU,1) } }
+$disks = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | ForEach-Object { @{ name=$_.DeviceID; free_gb=[math]::Round($_.FreeSpace/1GB,1); total_gb=[math]::Round($_.Size/1GB,1) } }
+@{ cpu_percent=[int]$cpu; ram_used_gb=$ramUsed; ram_total_gb=$ramTotal; top_processes=$procs; disks=$disks } | ConvertTo-Json -Depth 4 -Compress
+"#;
+        let out = Command::new("powershell")
+            .args(["-NoProfile", "-Command", script])
+            .output()
+            .map_err(|e| format!("Lỗi đọc thông số Windows: {}", e))?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        return serde_json::from_str(&text)
+            .map_err(|e| format!("Lỗi phân tích JSON thông số: {}", e));
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(serde_json::json!({
+            "cpu_percent": 0,
+            "ram_used_gb": 0,
+            "ram_total_gb": 0,
+            "top_processes": [],
+            "disks": []
+        }))
+    }
+}
+
+#[tauri::command]
+fn extract_zip_native(archive: String, dest: String) -> Result<String, String> {
+    let status = Command::new("tar")
+        .args(["-xf", &archive, "-C", &dest])
+        .status()
+        .map_err(|e| format!("Không chạy được tar bản địa: {}", e))?;
+    if status.success() {
+        Ok(dest)
+    } else {
+        Err(format!("Giải nén thất bại (mã {:?})", status.code()))
+    }
+}
+
 fn main() {
     let (exe_name, app_id, _) = current_app_context();
     tauri::Builder::default()
@@ -202,7 +248,9 @@ fn main() {
             launch_exe,
             open_folder,
             scan_media_folder,
-            export_video_ffmpeg
+            export_video_ffmpeg,
+            get_pc_monitor_snapshot,
+            extract_zip_native
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khởi chạy Koh Ecosystem");

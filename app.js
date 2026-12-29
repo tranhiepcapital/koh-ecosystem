@@ -25,7 +25,7 @@
 
     { id: 'don-dep-he-thong', name: 'Koh Cleaner', group: 'Hệ thống', about: 'Dọn rác bộ nhớ tạm theo dung lượng thật và gỡ ứng dụng an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'clean' },
     { id: 'bo-go-viet', name: 'Koh Key', group: 'Hệ thống', about: 'Gõ tiếng Việt Telex, VNI, chuyển mã Unicode/Tổ hợp, gõ tắt và loại trừ', version: '1.1.0', color: '#6a4ce2', pinned: true, fresh: 'updated', icon: 'key' },
-    { id: 'giam-sat-may', name: 'Koh PC Monitor', group: 'Hệ thống', about: 'Biểu đồ CPU/FPS 60 giây, giải phóng RAM và theo dõi sức khỏe lưu trữ', version: '1.1.0', color: '#008a17', pinned: false, fresh: 'updated', icon: 'cpu' },
+    { id: 'giam-sat-may', name: 'Koh PC Monitor', group: 'Hệ thống', about: 'Biểu đồ CPU/FPS 60 giây, tiến trình & tài nguyên, sức khỏe ổ đĩa và đọc số liệu Windows thật', version: '1.2.0', color: '#008a17', pinned: true, fresh: 'updated', icon: 'cpu' },
 
     { id: 'dong-bo-dam-may', name: 'Koh Drive', group: 'Internet', about: 'Chép tệp giữa máy, NAS và đám mây kèm hàng đợi và kiểm tra SHA-256', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'cloud' },
     { id: 'trinh-duyet-ho-so', name: 'Koh Internet', group: 'Internet', about: 'Hồ sơ trình duyệt tách biệt, nhân bản/xuất JSON, proxy và tài khoản', version: '1.1.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'globe' },
@@ -36,7 +36,7 @@
     { id: 'may-chu-proxy', name: 'Koh Proxy', group: 'Công cụ', about: 'Cấu hình HTTP & SOCKS5 IPv4/IPv6, xuất tệp .PAC và xác thực 6 số', version: '1.1.0', color: '#46546a', pinned: false, fresh: 'updated', icon: 'network' },
     { id: 'dieu-khien-tu-xa', name: 'Koh Remote', group: 'Công cụ', about: 'Mã phiên 9 số và xem/chia sẻ màn hình máy tính từ xa', version: '1.1.0', color: '#6a4ce2', pinned: false, fresh: 'updated', icon: 'remote' },
     { id: 'bien-tap-phim', name: 'Koh Video', group: 'Công cụ', about: 'Dòng thời gian đa đoạn có vạch phát, cắt/bỏ trước-sau, phụ đề .SRT, đứng hình PNG và xuất phim thật', version: '1.2.0', color: '#f47230', pinned: true, fresh: 'updated', icon: 'video' },
-    { id: 'nen-giai-nen', name: 'Koh Zip', group: 'Công cụ', about: 'Nén .ZIP, soi mục lục chống đường dẫn độc hại và lịch sử an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'zip' },
+    { id: 'nen-giai-nen', name: 'Koh Zip', group: 'Công cụ', about: 'Nén DEFLATE thật (.ZIP) / .TAR, giải nén từng tệp thật, kiểm tra an toàn đường dẫn và lịch sử', version: '1.2.0', color: '#00b894', pinned: true, fresh: 'updated', icon: 'zip' },
 
     { id: 'trinh-phat-nhac', name: 'Koh Music', group: 'Giải trí', about: 'Phát nhạc cục bộ, bộ chỉnh âm 5 mẫu chuẩn, hẹn giờ tắt và lời bài hát', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'music' }
   ];

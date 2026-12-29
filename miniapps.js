@@ -11,6 +11,14 @@
       window.renderKohVideo(container, notify, onCleanup);
       return;
     }
+    if (app.id === 'nen-giai-nen' && typeof window.renderKohZip === 'function') {
+      window.renderKohZip(container, notify, onCleanup);
+      return;
+    }
+    if (app.id === 'giam-sat-may' && typeof window.renderKohPCMonitor === 'function') {
+      window.renderKohPCMonitor(container, notify, onCleanup);
+      return;
+    }
     if (window.KohCoreApps && typeof window.KohCoreApps[app.id] === 'function') {
       window.KohCoreApps[app.id](container, notify, onCleanup);
       return;
