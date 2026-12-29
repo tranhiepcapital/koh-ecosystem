@@ -17,28 +17,28 @@
     'Giải trí': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
   };
 
-  // Danh sách 16 ứng dụng đồng bộ tiền tố Koh (tái dựng sạch 100%, không dấu vết tên gốc)
+  // Danh sách 16 ứng dụng đồng bộ tiền tố Koh — Phiên bản Pro v1.2.0
   const DEFAULT_APPS = [
-    { id: 'thu-dien-tu', name: 'Koh Mail', group: 'Văn phòng', about: 'Đọc, soạn và tìm thư nhiều tài khoản, hoàn tác gửi 5 giây, trợ lý viết thư', version: '1.1.0', color: '#257de0', pinned: true, fresh: 'updated', icon: 'mail' },
-    { id: 'van-phong', name: 'Koh Office', group: 'Văn phòng', about: 'Văn bản kèm kiểm tra Thể thức Nghị định 30, bảng tính và trình chiếu', version: '1.1.0', color: '#1e3a5f', pinned: true, fresh: 'updated', icon: 'doc' },
-    { id: 'tai-lieu-pdf', name: 'Koh PDF', group: 'Văn phòng', about: 'Đọc, đánh dấu phân loại và xuất ghi chú PDF theo số trang', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'pdf' },
+    { id: 'thu-dien-tu', name: 'Koh Mail', group: 'Văn phòng', about: 'Đa tài khoản, đọc ngoại tuyến, đính kèm, xuất .EML, hoàn tác gửi 5s & Trợ lý AI', version: '1.2.0', color: '#257de0', pinned: true, fresh: 'updated', icon: 'mail' },
+    { id: 'van-phong', name: 'Koh Office', group: 'Văn phòng', about: 'Soạn thảo + NĐ 30 + Xuất .DOC Word, Bảng tính Nhập/Xuất CSV, Trình chiếu toàn màn hình', version: '1.2.0', color: '#1e3a5f', pinned: true, fresh: 'updated', icon: 'doc' },
+    { id: 'tai-lieu-pdf', name: 'Koh PDF', group: 'Văn phòng', about: 'Đọc PDF, ghi chú phân loại theo trang, ký tay PNG và Xuất tệp .PDF chuẩn 1.4 thật', version: '1.2.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'pdf' },
 
-    { id: 'don-dep-he-thong', name: 'Koh Cleaner', group: 'Hệ thống', about: 'Dọn rác bộ nhớ tạm theo dung lượng thật và gỡ ứng dụng an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'clean' },
-    { id: 'bo-go-viet', name: 'Koh Key', group: 'Hệ thống', about: 'Gõ tiếng Việt Telex, VNI, chuyển mã Unicode/Tổ hợp, gõ tắt và loại trừ', version: '1.1.0', color: '#6a4ce2', pinned: true, fresh: 'updated', icon: 'key' },
+    { id: 'don-dep-he-thong', name: 'Koh Cleaner', group: 'Hệ thống', about: 'Quét bộ nhớ cục bộ + Cache API thật (và %TEMP% Windows trên .EXE), gỡ ứng dụng an toàn', version: '1.2.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'clean' },
+    { id: 'bo-go-viet', name: 'Koh Key', group: 'Hệ thống', about: 'Gõ Telex/VNI chuẩn âm tiết, Chuyển mã 4 bảng mã (NFC/NFD/TCVN3/VNI) + Đảo chiều, Gõ tắt', version: '1.2.0', color: '#6a4ce2', pinned: true, fresh: 'updated', icon: 'key' },
     { id: 'giam-sat-may', name: 'Koh PC Monitor', group: 'Hệ thống', about: 'Biểu đồ CPU/FPS 60 giây, tiến trình & tài nguyên, sức khỏe ổ đĩa và đọc số liệu Windows thật', version: '1.2.0', color: '#008a17', pinned: true, fresh: 'updated', icon: 'cpu' },
 
-    { id: 'dong-bo-dam-may', name: 'Koh Drive', group: 'Internet', about: 'Chép tệp giữa máy, NAS và đám mây kèm hàng đợi và kiểm tra SHA-256', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'cloud' },
-    { id: 'trinh-duyet-ho-so', name: 'Koh Internet', group: 'Internet', about: 'Hồ sơ trình duyệt tách biệt, nhân bản/xuất JSON, proxy và tài khoản', version: '1.1.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'globe' },
+    { id: 'dong-bo-dam-may', name: 'Koh Drive', group: 'Internet', about: 'Kết nối Drive/NAS/SSH/S3, hàng đợi chép tệp và kiểm tra toàn vẹn SHA-256 hàng loạt', version: '1.2.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'cloud' },
+    { id: 'trinh-duyet-ho-so', name: 'Koh Internet', group: 'Internet', about: 'Hồ sơ trình duyệt tách biệt, nhân bản, Xuất/Nhập JSON và mở hồ sơ độc lập trên .EXE', version: '1.2.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'globe' },
 
-    { id: 'chuyen-doi', name: 'Koh Convert', group: 'Công cụ', about: 'Đổi định dạng PNG/JPEG/WebP, đổi kích thước và nén dung lượng ảnh', version: '1.1.0', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
-    { id: 'quan-ly-tep', name: 'Koh Files', group: 'Công cụ', about: 'Duyệt, cắt, chép, dán, đổi tên, thùng rác, hoàn tác và tìm không dấu', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'folder' },
+    { id: 'chuyen-doi', name: 'Koh Convert', group: 'Công cụ', about: 'Chuyển đổi hàng loạt nhiều ảnh sang PNG/JPEG/WebP, đổi chiều rộng và nén chất lượng', version: '1.2.0', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
+    { id: 'quan-ly-tep', name: 'Koh Files', group: 'Công cụ', about: 'Tạo thư mục, cắt/chép/dán, đổi tên, thùng rác, hoàn tác và tìm tệp không dấu', version: '1.2.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'folder' },
     { id: 'chinh-sua-anh', name: 'Koh Light', group: 'Công cụ', about: 'Đọc ảnh & RAW/EXIF thật, 8 kênh HSL đầy đủ, vẽ Mặt nạ cọ, biểu đồ RGB, AI API và Xuất ảnh', version: '1.2.0', color: '#ee7fac', pinned: true, fresh: 'updated', icon: 'photo' },
-    { id: 'may-chu-proxy', name: 'Koh Proxy', group: 'Công cụ', about: 'Cấu hình HTTP & SOCKS5 IPv4/IPv6, xuất tệp .PAC và xác thực 6 số', version: '1.1.0', color: '#46546a', pinned: false, fresh: 'updated', icon: 'network' },
-    { id: 'dieu-khien-tu-xa', name: 'Koh Remote', group: 'Công cụ', about: 'Mã phiên 9 số và xem/chia sẻ màn hình máy tính từ xa', version: '1.1.0', color: '#6a4ce2', pinned: false, fresh: 'updated', icon: 'remote' },
+    { id: 'may-chu-proxy', name: 'Koh Proxy', group: 'Công cụ', about: 'Cổng IPv4/IPv6 (HTTP & SOCKS5), xuất .PAC, chép lệnh curl và xác thực 6 số OTP', version: '1.2.0', color: '#46546a', pinned: false, fresh: 'updated', icon: 'network' },
+    { id: 'dieu-khien-tu-xa', name: 'Koh Remote', group: 'Công cụ', about: 'Mã phiên 9 số, sổ địa chỉ máy đã lưu, truyền màn hình trực tiếp và chụp PNG', version: '1.2.0', color: '#6a4ce2', pinned: false, fresh: 'updated', icon: 'remote' },
     { id: 'bien-tap-phim', name: 'Koh Video', group: 'Công cụ', about: 'Dòng thời gian đa đoạn có vạch phát, cắt/bỏ trước-sau, phụ đề .SRT, đứng hình PNG và xuất phim thật', version: '1.2.0', color: '#f47230', pinned: true, fresh: 'updated', icon: 'video' },
     { id: 'nen-giai-nen', name: 'Koh Zip', group: 'Công cụ', about: 'Nén DEFLATE thật (.ZIP) / .TAR, giải nén từng tệp thật, kiểm tra an toàn đường dẫn và lịch sử', version: '1.2.0', color: '#00b894', pinned: true, fresh: 'updated', icon: 'zip' },
 
-    { id: 'trinh-phat-nhac', name: 'Koh Music', group: 'Giải trí', about: 'Phát nhạc cục bộ, bộ chỉnh âm 5 mẫu chuẩn, hẹn giờ tắt và lời bài hát', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'music' }
+    { id: 'trinh-phat-nhac', name: 'Koh Music', group: 'Giải trí', about: 'Danh sách phát nhiều bài, bộ chỉnh âm 5 băng tần Web Audio thật, sóng nhạc & hẹn giờ tắt', version: '1.2.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'music' }
   ];
 
   const ICON_PATHS = {
@@ -971,7 +971,7 @@
               <b>Bộ cài đặt trọn gói Windows (NSIS Setup)</b>
               <small>Gồm Koh OS.exe + đủ 16 ứng dụng Koh *.exe + trình gỡ Go-cai-dat.exe</small>
             </div>
-            <a class="btn primary" style="text-decoration:none" href="${base}/Koh-Ecosystem-Setup-1.1.0.exe" target="_blank" rel="noopener">Tải Koh-Ecosystem-Setup-1.1.0.exe</a>
+            <a class="btn primary" style="text-decoration:none" href="${base}/Koh-Ecosystem-Setup-1.2.0.exe" target="_blank" rel="noopener">Tải Koh-Ecosystem-Setup-1.2.0.exe</a>
           </div>
           <small id="exeReleaseStatus">Đang kiểm tra trạng thái bản phát hành trên GitHub Releases...</small>
         </section>

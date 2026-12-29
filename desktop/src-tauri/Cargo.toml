@@ -1,6 +1,6 @@
 [package]
 name = "koh-ecosystem"
-version = "1.1.0"
+version = "1.2.0"
 description = "Koh Ecosystem — Hệ sinh thái 16 ứng dụng kính lỏng bản địa Windows"
 edition = "2021"
 

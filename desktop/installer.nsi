@@ -2,8 +2,8 @@
 Unicode True
 !include "MUI2.nsh"
 
-Name "Koh Ecosystem 1.1.0"
-OutFile "Koh-Ecosystem-Setup-1.1.0.exe"
+Name "Koh Ecosystem 1.2.0"
+OutFile "Koh-Ecosystem-Setup-1.2.0.exe"
 InstallDir "$LOCALAPPDATA\Koh Ecosystem"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma

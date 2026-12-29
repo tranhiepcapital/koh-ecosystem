@@ -228,6 +228,56 @@ fn extract_zip_native(archive: String, dest: String) -> Result<String, String> {
     }
 }
 
+#[tauri::command]
+fn scan_windows_temp() -> Result<serde_json::Value, String> {
+    let dir = env::temp_dir();
+    let mut file_count: usize = 0;
+    let mut total_bytes: u64 = 0;
+    if let Ok(entries) = fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            if let Ok(meta) = entry.metadata() {
+                if meta.is_file() {
+                    file_count += 1;
+                    total_bytes = total_bytes.saturating_add(meta.len());
+                }
+            }
+        }
+    }
+    Ok(serde_json::json!({
+        "path": dir.to_string_lossy(),
+        "file_count": file_count,
+        "total_bytes": total_bytes
+    }))
+}
+
+#[tauri::command]
+fn launch_browser_profile(profile_name: String, url: String) -> Result<(), String> {
+    let safe: String = profile_name
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { '_' })
+        .collect();
+    let data_dir = env::temp_dir().join(format!("koh_profile_{}", safe));
+    let _ = fs::create_dir_all(&data_dir);
+    #[cfg(target_os = "windows")]
+    {
+        let browsers = [
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        ];
+        for b in browsers {
+            if std::path::Path::new(b).exists() {
+                Command::new(b)
+                    .arg(format!("--user-data-dir={}", data_dir.to_string_lossy()))
+                    .arg(&url)
+                    .spawn()
+                    .map_err(|e| format!("Không mở được trình duyệt: {}", e))?;
+                return Ok(());
+            }
+        }
+    }
+    Err("Không tìm thấy trình duyệt Chrome/Edge bản địa".to_string())
+}
+
 fn main() {
     let (exe_name, app_id, _) = current_app_context();
     tauri::Builder::default()
@@ -250,7 +300,9 @@ fn main() {
             scan_media_folder,
             export_video_ffmpeg,
             get_pc_monitor_snapshot,
-            extract_zip_native
+            extract_zip_native,
+            scan_windows_temp,
+            launch_browser_profile
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khởi chạy Koh Ecosystem");

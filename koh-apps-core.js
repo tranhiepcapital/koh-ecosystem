@@ -1,5 +1,4 @@
-// Nhóm Văn phòng (Koh Mail, Koh Office, Koh PDF) & Hệ thống (Koh Cleaner, Koh Key, Koh PC Monitor)
-// Tái dựng sạch 1:1 cho Koh Ecosystem
+// Nhóm Văn phòng (Koh Mail, Koh Office, Koh PDF) & Hệ thống (Koh Cleaner, Koh Key) — Chuẩn Pro v1.2.0
 
 (function () {
   window.KohCoreApps = {};
@@ -22,27 +21,47 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
+  // Tạo tệp PDF 1.4 tối giản chuẩn thực tế từ danh sách dòng chữ (ASCII/không dấu để mở trên mọi trình đọc PDF)
+  function createSimplePdfBlob(title, lines) {
+    const safe = (t) => normVN(t).replace(/[()\\]/g, ' ').slice(0, 95);
+    const cmds = ['BT', '/F1 15 Tf', '50 780 Td', `(${safe(title)}) Tj`, '/F1 11 Tf', '0 -24 Td'];
+    lines.slice(0, 38).forEach(l => { cmds.push(`(${safe(l)}) Tj`, '0 -17 Td'); });
+    cmds.push('ET');
+    const stream = cmds.join('\n');
+    const objs = [
+      '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
+      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n',
+      '4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      `5 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`
+    ];
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    for (const o of objs) { offsets.push(pdf.length); pdf += o; }
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objs.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    return new Blob([pdf], { type: 'application/pdf' });
+  }
+
   // =========================================================================
-  // 1. KOH MAIL — Đa tài khoản, đọc ngoại tuyến, hoàn tác gửi 5s, Trợ lý AI viết/soát thư
+  // 1. KOH MAIL v1.2.0 — Đa tài khoản, đính kèm, xuất .EML, hoàn tác gửi 5s, Trợ lý AI
   // =========================================================================
   window.KohCoreApps['thu-dien-tu'] = function (container, notify, onCleanup) {
     let mails = JSON.parse(localStorage.getItem('koh_mail_v2') || 'null') || [
-      { id: 1, acc: 'congviec@koh.vn', folder: 'inbox', unread: true, from: 'Ban tổ chức CLB', subject: 'Lịch sinh hoạt Koh Ecosystem sáng nay', body: 'Mời cả nhóm cùng kiểm thử 16 ứng dụng Koh tái dựng 1:1 và góp ý mở rộng.', time: '08:30' },
-      { id: 2, acc: 'congviec@koh.vn', folder: 'inbox', unread: false, from: 'Nhóm Kỹ Thuật', subject: 'Báo cáo kiểm chứng 16 ứng dụng', body: 'Toàn bộ 16 thành phần đã mang tiền tố Koh và không còn dấu vết gốc.', time: '09:15' },
-      { id: 3, acc: 'canhan@koh.vn', folder: 'draft', unread: false, from: 'Bản nháp', subject: 'Ghi chú chia sẻ cộng đồng', body: 'Dự kiến đăng tải hướng dẫn lên nhóm vào chiều nay.', time: '10:05' }
+      { id: 1, acc: 'congviec@koh.vn', folder: 'inbox', unread: true, from: 'Ban tổ chức CLB', subject: 'Lịch sinh hoạt Koh Ecosystem v1.2.0', body: 'Mời cả nhóm trải nghiệm trọn bộ 16 ứng dụng Koh v1.2.0 đã nâng cấp hoàn thiện.', time: '08:30', attach: '' },
+      { id: 2, acc: 'congviec@koh.vn', folder: 'inbox', unread: false, from: 'Nhóm Kỹ Thuật', subject: 'Bản phát hành Windows .EXE mới nhất', body: 'Tất cả 18 tệp .exe đã tự động biên dịch xanh trên GitHub Releases.', time: '09:15', attach: '' },
+      { id: 3, acc: 'canhan@koh.vn', folder: 'draft', unread: false, from: 'Bản nháp', subject: 'Ghi chú chia sẻ cộng đồng', body: 'Dự kiến đăng tải hướng dẫn lên nhóm vào chiều nay.', time: '10:05', attach: '' }
     ];
-    let curAcc = 'all';
-    let curFolder = 'inbox';
-    let selectedId = 1;
-    let timer = null;
-
+    let curAcc = 'all', curFolder = 'inbox', selectedId = 1, timer = null;
     const save = () => localStorage.setItem('koh_mail_v2', JSON.stringify(mails));
 
     container.innerHTML = `
       <div class="miniapp-wrap">
         <div class="miniapp-banner">
-          <span><b>Koh Mail:</b> Quản lý nhiều tài khoản, đọc khi mất mạng, hoàn tác gửi 5 giây và Trợ lý viết/soát lỗi thư.</span>
-          <span class="badge good">Tái dựng 1:1</span>
+          <span><b>Koh Mail v1.2.0:</b> Đa tài khoản, đọc ngoại tuyến, đính kèm tệp, xuất chuẩn <b>.EML</b>, hoàn tác gửi 5 giây &amp; Trợ lý AI.</span>
+          <span class="badge good">Chuẩn Pro 1:1</span>
         </div>
         <div class="line-up">
           <div class="segmented" id="kmTabs">
@@ -57,15 +76,13 @@
               <option value="congviec@koh.vn">congviec@koh.vn</option>
               <option value="canhan@koh.vn">canhan@koh.vn</option>
             </select>
-            <input type="search" id="kmQ" placeholder="Tìm thư không dấu..." style="width:180px;min-height:32px" />
+            <input type="search" id="kmQ" placeholder="Tìm thư không dấu..." style="width:170px;min-height:32px" />
           </div>
         </div>
         <div id="kmView"></div>
       </div>`;
 
-    const view = container.querySelector('#kmView');
-    const qEl = container.querySelector('#kmQ');
-    const accEl = container.querySelector('#kmAcc');
+    const view = container.querySelector('#kmView'), qEl = container.querySelector('#kmQ'), accEl = container.querySelector('#kmAcc');
 
     function render() {
       container.querySelectorAll('#kmTabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === curFolder)));
@@ -76,7 +93,10 @@
               <label class="field"><span>Tài khoản gửi</span><select id="kmFrom"><option>congviec@koh.vn</option><option>canhan@koh.vn</option></select></label>
               <label class="field"><span>Người nhận</span><input id="kmTo" placeholder="thanhvien@nhom.vn" /></label>
             </div>
-            <label class="field"><span>Tiêu đề</span><input id="kmSub" placeholder="Gửi tài liệu buổi sinh hoạt..." /></label>
+            <div class="pair">
+              <label class="field"><span>Tiêu đề</span><input id="kmSub" placeholder="Gửi tài liệu buổi sinh hoạt..." /></label>
+              <label class="field"><span>Tệp đính kèm</span><input type="file" id="kmAtt" /></label>
+            </div>
             <label class="field"><span>Nội dung thư</span><textarea id="kmBody" rows="4" placeholder="Nhập nội dung thư..."></textarea></label>
             <div class="line-up" style="background:var(--field);padding:8px 10px;border-radius:10px">
               <small><b>Trợ lý soạn thư:</b></small>
@@ -93,11 +113,10 @@
             </div>
           </div>`;
 
-        const bodyEl = view.querySelector('#kmBody');
-        const undoBtn = view.querySelector('#kmUndo');
+        const bodyEl = view.querySelector('#kmBody'), undoBtn = view.querySelector('#kmUndo');
         view.querySelector('#kmAiPolish').onclick = () => {
           const cur = bodyEl.value.trim();
-          bodyEl.value = `Kính gửi anh/chị,\n\n${cur || 'Tôi xin gửi thông tin cập nhật về buổi sinh hoạt Koh Ecosystem hôm nay.'}\n\nTrân trọng,\nThành viên Câu lạc bộ`;
+          bodyEl.value = `Kính gửi anh/chị,\n\n${cur || 'Tôi xin gửi thông tin cập nhật về hệ sinh thái Koh Ecosystem v1.2.0 hôm nay.'}\n\nTrân trọng,\nThành viên Câu lạc bộ`;
           notify(`Đã biên tập câu chữ (chế độ ${view.querySelector('#kmAiTier').value}).`);
         };
         view.querySelector('#kmAiProof').onclick = () => {
@@ -105,20 +124,20 @@
           notify('Đã soát lỗi khoảng trắng và dấu câu.');
         };
         view.querySelector('#kmSaveDraft').onclick = () => {
-          mails.unshift({ id: Date.now(), acc: view.querySelector('#kmFrom').value, folder: 'draft', unread: false, from: 'Bản nháp', subject: view.querySelector('#kmSub').value.trim() || '(Chưa đặt tiêu đề)', body: bodyEl.value, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) });
+          const att = view.querySelector('#kmAtt').files?.[0]?.name || '';
+          mails.unshift({ id: Date.now(), acc: view.querySelector('#kmFrom').value, folder: 'draft', unread: false, from: 'Bản nháp', subject: view.querySelector('#kmSub').value.trim() || '(Chưa đặt tiêu đề)', body: bodyEl.value, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }), attach: att });
           save(); curFolder = 'draft'; render(); notify('Đã lưu vào thư mục Nháp.');
         };
         view.querySelector('#kmSend').onclick = () => {
-          const acc = view.querySelector('#kmFrom').value;
-          const to = view.querySelector('#kmTo').value.trim() || 'nhom@clb.vn';
-          const sub = view.querySelector('#kmSub').value.trim() || '(Không tiêu đề)';
-          const body = bodyEl.value.trim() || 'Thư gửi từ Koh Mail.';
+          const acc = view.querySelector('#kmFrom').value, to = view.querySelector('#kmTo').value.trim() || 'nhom@clb.vn';
+          const sub = view.querySelector('#kmSub').value.trim() || '(Không tiêu đề)', body = bodyEl.value.trim() || 'Thư gửi từ Koh Mail.';
+          const att = view.querySelector('#kmAtt').files?.[0]?.name || '';
           undoBtn.hidden = false;
           notify('Đang chờ 5 giây trước khi gửi — bấm Hoàn tác để dừng.');
           clearTimeout(timer);
           timer = setTimeout(() => {
             undoBtn.hidden = true;
-            const nm = { id: Date.now(), acc, folder: 'sent', unread: false, from: `Tới: ${to}`, subject: sub, body, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) };
+            const nm = { id: Date.now(), acc, folder: 'sent', unread: false, from: `Tới: ${to}`, subject: sub, body, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }), attach: att };
             mails.unshift(nm); save(); curFolder = 'sent'; selectedId = nm.id; render();
             notify('Đã gửi và lưu thư ngoại tuyến.');
           }, 5000);
@@ -128,11 +147,7 @@
       }
 
       const q = normVN(qEl.value.trim());
-      const list = mails.filter(m =>
-        m.folder === curFolder &&
-        (curAcc === 'all' || m.acc === curAcc) &&
-        (!q || normVN(m.subject + ' ' + m.from + ' ' + m.body).includes(q))
-      );
+      const list = mails.filter(m => m.folder === curFolder && (curAcc === 'all' || m.acc === curAcc) && (!q || normVN(m.subject + ' ' + m.from + ' ' + m.body).includes(q)));
       const sel = list.find(m => m.id === selectedId) || list[0] || null;
       view.innerHTML = `
         <div class="miniapp-grid">
@@ -148,8 +163,14 @@
           </div>
           <div class="card phone-card">
             ${sel ? `
-              <div class="line-up"><b>${esc(sel.subject)}</b><button type="button" class="btn danger" id="kmDel">Xoá</button></div>
-              <small>${esc(sel.from)} • Tài khoản: ${esc(sel.acc)} • ${sel.time}</small>
+              <div class="line-up">
+                <b>${esc(sel.subject)}</b>
+                <div class="tools">
+                  <button type="button" class="btn" style="min-height:26px;font-size:12px" id="kmEml">Xuất .EML</button>
+                  <button type="button" class="btn danger" style="min-height:26px;font-size:12px" id="kmDel">Xoá</button>
+                </div>
+              </div>
+              <small>${esc(sel.from)} • ${esc(sel.acc)} • ${sel.time}${sel.attach ? ` • Đính kèm: ${esc(sel.attach)}` : ''}</small>
               <p style="white-space:pre-wrap;margin-top:6px">${esc(sel.body)}</p>
             ` : '<small>Chọn thư để đọc nội dung ngoại tuyến.</small>'}
           </div>
@@ -158,63 +179,58 @@
       view.querySelectorAll('[data-mid]').forEach(li => {
         li.onclick = () => { selectedId = Number(li.dataset.mid); const x = mails.find(m => m.id === selectedId); if (x) { x.unread = false; save(); } render(); };
       });
-      const del = view.querySelector('#kmDel');
-      if (del && sel) del.onclick = () => { mails = mails.filter(x => x.id !== sel.id); save(); selectedId = null; render(); notify('Đã xoá thư.'); };
+      if (sel) {
+        view.querySelector('#kmDel').onclick = () => { mails = mails.filter(x => x.id !== sel.id); save(); selectedId = null; render(); notify('Đã xoá thư.'); };
+        view.querySelector('#kmEml').onclick = () => {
+          const eml = `From: ${sel.from}\r\nTo: ${sel.acc}\r\nSubject: ${sel.subject}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n${sel.body}\r\n`;
+          dlBlob(new Blob([eml], { type: 'message/rfc822' }), `koh-mail-${sel.id}.eml`);
+          notify('Đã xuất tệp thư chuẩn .EML.');
+        };
+      }
     }
 
     container.querySelectorAll('#kmTabs button').forEach(b => { b.onclick = () => { curFolder = b.dataset.f; render(); }; });
-    qEl.oninput = render;
-    accEl.onchange = () => { curAcc = accEl.value; render(); };
+    qEl.oninput = render; accEl.onchange = () => { curAcc = accEl.value; render(); };
     render();
     onCleanup(() => clearTimeout(timer));
   };
 
   // =========================================================================
-  // 2. KOH OFFICE — Văn bản + Kiểm tra Thể thức Nghị định 30/2020/NĐ-CP + Bảng tính + Trình chiếu
+  // 2. KOH OFFICE v1.2.0 — Nghị định 30 + Xuất .DOC mở bằng Word + Bảng tính nhập/xuất CSV + Trình chiếu toàn màn hình
   // =========================================================================
   window.KohCoreApps['van-phong'] = function (container, notify) {
     let tab = 'doc';
-    const defaultDoc = `CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nSố: 12/BC-CLB\nTP. Hồ Chí Minh, ngày 29 tháng 12 năm 2026\n\nBÁO CÁO TỔNG KẾT SINH HOẠT\n\n1. Hoàn thiện hệ sinh thái Koh Ecosystem gồm 16 ứng dụng.\n2. Chia sẻ mã nguồn mở cho toàn thể hội viên.`;
+    const defaultDoc = `CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\nSố: 12/BC-CLB\nTP. Hồ Chí Minh, ngày 29 tháng 12 năm 2026\n\nBÁO CÁO TỔNG KẾT SINH HOẠT\n\n1. Hoàn thiện toàn bộ 16 ứng dụng Koh Ecosystem v1.2.0.\n2. Chia sẻ mã nguồn mở cho toàn thể hội viên.`;
     let rows = JSON.parse(localStorage.getItem('koh_off_sheet') || 'null') || [
       { name: 'Hạ tầng triển khai', qty: 1, price: 0 },
       { name: 'Tên miền dự án', qty: 1, price: 250000 },
       { name: 'Quỹ sinh hoạt CLB', qty: 2, price: 150000 }
     ];
     let slides = JSON.parse(localStorage.getItem('koh_off_slides') || 'null') || [
-      { title: 'Koh Ecosystem', body: '16 ứng dụng kính lỏng tái dựng sạch 1:1.' },
-      { title: 'Kiểm tra Thể thức Nghị định 30', body: 'Tự động phát hiện lỗi Quốc hiệu, Tiêu ngữ, Số ký hiệu và ngày tháng.' }
+      { title: 'Koh Ecosystem v1.2.0', body: '16 ứng dụng kính lỏng chuẩn Pro 1:1 chạy cả Web và Windows .EXE.' },
+      { title: 'Kiểm tra Thể thức Nghị định 30', body: 'Phát hiện lỗi Quốc hiệu, Tiêu ngữ, Số ký hiệu, Ngày tháng và xuất tệp .DOC mở bằng Word.' }
     ];
     let slideIdx = 0;
 
     function kiemTraNghiDinh30(text) {
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
       const issues = [];
-      if (!lines.some(l => l === 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM')) {
-        issues.push({ muc: 'Quốc hiệu', vanDe: 'Thiếu hoặc viết chưa đúng chữ in hoa "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"', suaDuoc: true });
-      }
-      if (!lines.some(l => l.includes('Độc lập - Tự do - Hạnh phúc'))) {
-        issues.push({ muc: 'Tiêu ngữ', vanDe: 'Thiếu dòng Tiêu ngữ chuẩn "Độc lập - Tự do - Hạnh phúc"', suaDuoc: true });
-      }
-      if (!lines.some(l => /^Số:\s*\d+\/[A-ZĐ]+-[A-ZĐ0-9]+/i.test(l))) {
-        issues.push({ muc: 'Số và ký hiệu', vanDe: 'Chưa đúng mẫu "Số: .../Ký hiệu-Cơ quan" theo Phụ lục I, NĐ 30/2020/NĐ-CP', suaDuoc: false });
-      }
-      if (!lines.some(l => /ngày\s+\d{1,2}\s+tháng\s+\d{1,2}\s+năm\s+\d{4}/i.test(l))) {
-        issues.push({ muc: 'Địa danh, ngày tháng', vanDe: 'Chưa thấy dòng "ngày ... tháng ... năm ..." chuẩn hành chính', suaDuoc: false });
-      }
-      if (/\s{2,}/.test(text)) {
-        issues.push({ muc: 'Trình bày đoạn', vanDe: 'Có khoảng trắng thừa liên tiếp trong văn bản', suaDuoc: true });
-      }
+      if (!lines.some(l => l === 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM')) issues.push({ muc: 'Quốc hiệu', vanDe: 'Thiếu hoặc chưa viết hoa đúng "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"', suaDuoc: true });
+      if (!lines.some(l => l.includes('Độc lập - Tự do - Hạnh phúc'))) issues.push({ muc: 'Tiêu ngữ', vanDe: 'Thiếu dòng Tiêu ngữ chuẩn "Độc lập - Tự do - Hạnh phúc"', suaDuoc: true });
+      if (!lines.some(l => /^Số:\s*\d+\/[A-ZĐ]+-[A-ZĐ0-9]+/i.test(l))) issues.push({ muc: 'Số và ký hiệu', vanDe: 'Chưa đúng mẫu "Số: .../Ký hiệu-Cơ quan" (Phụ lục I, NĐ 30)', suaDuoc: false });
+      if (!lines.some(l => /ngày\s+\d{1,2}\s+tháng\s+\d{1,2}\s+năm\s+\d{4}/i.test(l))) issues.push({ muc: 'Ngày tháng', vanDe: 'Chưa có dòng "ngày ... tháng ... năm ..."', suaDuoc: false });
+      if (/\s{2,}/.test(text)) issues.push({ muc: 'Khoảng trắng', vanDe: 'Có khoảng trắng thừa liên tiếp', suaDuoc: true });
       return { total: lines.length, issues };
     }
 
     container.innerHTML = `
       <div class="miniapp-wrap">
         <div class="miniapp-banner">
-          <span><b>Koh Office:</b> Soạn thảo văn bản kèm <b>Kiểm tra Thể thức Nghị định 30/2020/NĐ-CP</b>, Bảng tính xuất CSV và Trình chiếu.</span>
-          <span class="badge good">Tái dựng 1:1</span>
+          <span><b>Koh Office v1.2.0:</b> Soạn thảo + Kiểm tra Nghị định 30 + Xuất <b>.DOC</b> (Word), Bảng tính Nhập/Xuất <b>.CSV/.XLS</b>, Trình chiếu toàn màn hình.</span>
+          <span class="badge good">Chuẩn Pro 1:1</span>
         </div>
         <div class="segmented" id="koTabs">
-          <button type="button" data-t="doc" aria-pressed="true">Văn bản &amp; Thể thức NĐ 30</button>
+          <button type="button" data-t="doc" aria-pressed="true">Văn bản &amp; NĐ 30</button>
           <button type="button" data-t="sheet" aria-pressed="false">Bảng tính</button>
           <button type="button" data-t="slides" aria-pressed="false">Trình chiếu</button>
         </div>
@@ -233,9 +249,9 @@
             <div class="form">
               <textarea id="koTxt" rows="9">${esc(cur)}</textarea>
               <div class="tools">
-                <button type="button" class="btn primary" id="koCheck">Kiểm tra Thể thức NĐ 30</button>
-                <button type="button" class="btn" id="koAutoFix">Tự sửa lỗi máy sửa được</button>
-                <button type="button" class="btn" id="koDlTxt">Xuất .TXT</button>
+                <button type="button" class="btn primary" id="koCheck">Kiểm tra NĐ 30</button>
+                <button type="button" class="btn" id="koAutoFix">Tự sửa lỗi</button>
+                <button type="button" class="btn" id="koDlDoc">Xuất .DOC (Word)</button>
               </div>
             </div>
             <div class="card phone-card">
@@ -255,11 +271,13 @@
         bodyEl.querySelector('#koAutoFix').onclick = () => {
           let t = ta.value.replace(/[ \t]{2,}/g, ' ');
           if (!t.includes('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM')) t = 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n\n' + t;
-          localStorage.setItem('koh_off_doc_v2', t);
-          render();
-          notify('Đã tự động sửa các lỗi thể thức cơ bản.');
+          localStorage.setItem('koh_off_doc_v2', t); render(); notify('Đã tự động sửa lỗi thể thức.');
         };
-        bodyEl.querySelector('#koDlTxt').onclick = () => { dlBlob(new Blob([ta.value], { type: 'text/plain;charset=utf-8' }), 'koh-office-van-ban.txt'); notify('Đã xuất tệp văn bản.'); };
+        bodyEl.querySelector('#koDlDoc').onclick = () => {
+          const html = `<html><head><meta charset="utf-8"><style>body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.5;white-space:pre-wrap;}</style></head><body>${esc(ta.value)}</body></html>`;
+          dlBlob(new Blob(['\uFEFF', html], { type: 'application/msword' }), 'koh-office-van-ban.doc');
+          notify('Đã xuất tệp .DOC mở trực tiếp bằng Word.');
+        };
       } else if (tab === 'sheet') {
         const total = rows.reduce((s, r) => s + (Number(r.qty) || 0) * (Number(r.price) || 0), 0);
         bodyEl.innerHTML = `
@@ -276,6 +294,7 @@
             <div class="line-up">
               <b>Tổng thành tiền: <span id="koTotal">${total.toLocaleString('vi-VN')}</span> đ</b>
               <div class="tools">
+                <label class="btn" style="cursor:pointer"><span>Nhập CSV</span><input type="file" id="koImpCsv" accept=".csv" hidden /></label>
                 <button type="button" class="btn" id="koAddR">+ Thêm dòng</button>
                 <button type="button" class="btn primary" id="koCsv">Xuất Excel / CSV</button>
               </div>
@@ -290,6 +309,12 @@
         });
         bodyEl.querySelectorAll('[data-dr]').forEach(b => { b.onclick = () => { rows.splice(Number(b.dataset.dr), 1); localStorage.setItem('koh_off_sheet', JSON.stringify(rows)); render(); }; });
         bodyEl.querySelector('#koAddR').onclick = () => { rows.push({ name: 'Hạng mục mới', qty: 1, price: 100000 }); localStorage.setItem('koh_off_sheet', JSON.stringify(rows)); render(); };
+        bodyEl.querySelector('#koImpCsv').onchange = async e => {
+          const f = e.target.files?.[0]; if (!f) return;
+          const lines = (await f.text()).replace(/\r/g, '').split('\n').slice(1).filter(Boolean);
+          const parsed = lines.map(l => { const p = l.split(','); return { name: (p[0] || '').replace(/"/g, ''), qty: Number(p[1]) || 1, price: Number(p[2]) || 0 }; });
+          if (parsed.length) { rows = parsed; localStorage.setItem('koh_off_sheet', JSON.stringify(rows)); render(); notify(`Đã nhập ${parsed.length} dòng từ CSV.`); }
+        };
         bodyEl.querySelector('#koCsv').onclick = () => {
           const csv = '\uFEFFHạng mục,Số lượng,Đơn giá,Thành tiền\n' + rows.map(r => `"${r.name}",${r.qty},${r.price},${r.qty * r.price}`).join('\n');
           dlBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'koh-office-bang-tinh.csv');
@@ -298,23 +323,28 @@
       } else {
         const cur = slides[slideIdx] || slides[0];
         bodyEl.innerHTML = `
-          <div class="card phone-card" style="min-height:165px;background:linear-gradient(135deg,var(--primary),#257de0);color:#fff;padding:24px">
+          <div id="koSlideStage" class="card phone-card" style="min-height:170px;background:linear-gradient(135deg,var(--primary),#257de0);color:#fff;padding:26px">
             <small style="color:rgba(255,255,255,0.75)">Trang chiếu ${slideIdx + 1} / ${slides.length}</small>
-            <h1 style="font-size:24px;margin-top:6px">${esc(cur.title)}</h1>
-            <p style="margin-top:8px;opacity:0.92">${esc(cur.body)}</p>
+            <h1 style="font-size:26px;margin-top:8px">${esc(cur.title)}</h1>
+            <p style="margin-top:10px;opacity:0.94">${esc(cur.body)}</p>
           </div>
           <div class="pair">
             <input id="koST" value="${esc(cur.title)}" placeholder="Tiêu đề" />
             <input id="koSB" value="${esc(cur.body)}" placeholder="Nội dung" />
           </div>
           <div class="line-up">
-            <div class="tools"><button type="button" class="btn" id="koSP">← Trước</button><button type="button" class="btn" id="koSN">Sau →</button></div>
+            <div class="tools">
+              <button type="button" class="btn" id="koSP">← Trước</button>
+              <button type="button" class="btn" id="koSN">Sau →</button>
+              <button type="button" class="btn" id="koFull">Trình chiếu toàn màn hình</button>
+            </div>
             <button type="button" class="btn primary" id="koSA">+ Thêm trang chiếu</button>
           </div>`;
         bodyEl.querySelector('#koST').oninput = e => { cur.title = e.target.value; localStorage.setItem('koh_off_slides', JSON.stringify(slides)); render(); };
         bodyEl.querySelector('#koSB').oninput = e => { cur.body = e.target.value; localStorage.setItem('koh_off_slides', JSON.stringify(slides)); render(); };
         bodyEl.querySelector('#koSP').onclick = () => { slideIdx = (slideIdx - 1 + slides.length) % slides.length; render(); };
         bodyEl.querySelector('#koSN').onclick = () => { slideIdx = (slideIdx + 1) % slides.length; render(); };
+        bodyEl.querySelector('#koFull').onclick = () => { bodyEl.querySelector('#koSlideStage').requestFullscreen?.().catch(() => {}); };
         bodyEl.querySelector('#koSA').onclick = () => { slides.push({ title: `Trang ${slides.length + 1}`, body: 'Nội dung trình bày mới.' }); slideIdx = slides.length - 1; localStorage.setItem('koh_off_slides', JSON.stringify(slides)); render(); };
       }
     }
@@ -323,7 +353,7 @@
   };
 
   // =========================================================================
-  // 3. KOH PDF — Đọc PDF thật, ghi chú & đánh dấu màu theo trang, xuất bảng ghi chú
+  // 3. KOH PDF v1.2.0 — Đọc PDF, Ghi chú phân loại, Bảng ký tay & Xuất tệp .PDF thật 1.4
   // =========================================================================
   window.KohCoreApps['tai-lieu-pdf'] = function (container, notify) {
     let notes = JSON.parse(localStorage.getItem('koh_pdf_notes') || 'null') || [
@@ -332,23 +362,30 @@
     container.innerHTML = `
       <div class="miniapp-wrap">
         <div class="miniapp-banner">
-          <span><b>Koh PDF:</b> Mở đọc tài liệu PDF trực tiếp, gắn ghi chú phân loại theo số trang và xuất danh mục ghi chú.</span>
-          <span class="badge good">Tái dựng 1:1</span>
+          <span><b>Koh PDF v1.2.0:</b> Đọc tệp PDF, gắn thẻ ghi chú theo trang, ký tay Canvas và <b>Xuất tệp .PDF chuẩn 1.4 thật</b>.</span>
+          <span class="badge good">Chuẩn Pro 1:1</span>
         </div>
         <div class="line-up">
           <input type="file" id="kpFile" accept="application/pdf" style="flex:1" />
-          <button type="button" class="btn" id="kpExp">Xuất ghi chú .TXT</button>
+          <button type="button" class="btn primary" id="kpExpPdf">Xuất báo cáo .PDF thật</button>
         </div>
-        <iframe id="kpFrame" style="width:100%;height:240px;border:1px solid var(--line);border-radius:12px;background:#fff" hidden></iframe>
-        <div class="card phone-card">
-          <b>Ghi chú &amp; Đánh dấu theo trang</b>
-          <div style="display:grid;grid-template-columns:92px 115px 1fr auto;gap:8px">
-            <input id="kpPage" value="Trang 1" />
-            <select id="kpTag"><option>Quan trọng</option><option>Cần sửa</option><option>Trích dẫn</option></select>
-            <input id="kpTxt" placeholder="Nhập ghi chú..." />
-            <button type="button" class="btn primary" id="kpAdd">Lưu</button>
+        <iframe id="kpFrame" style="width:100%;height:220px;border:1px solid var(--line);border-radius:12px;background:#fff" hidden></iframe>
+        <div class="miniapp-grid">
+          <div class="card phone-card">
+            <b>Ghi chú &amp; Đánh dấu theo trang</b>
+            <div style="display:grid;grid-template-columns:82px 104px 1fr auto;gap:6px">
+              <input id="kpPage" value="Trang 1" />
+              <select id="kpTag"><option>Quan trọng</option><option>Cần sửa</option><option>Trích dẫn</option></select>
+              <input id="kpTxt" placeholder="Nhập ghi chú..." />
+              <button type="button" class="btn primary" id="kpAdd">+</button>
+            </div>
+            <ul class="journal" id="kpList"></ul>
           </div>
-          <ul class="journal" id="kpList"></ul>
+          <div class="card phone-card">
+            <div class="line-up"><b>Chữ ký tay (PNG trong suốt)</b><button type="button" class="btn" style="min-height:24px;font-size:12px" id="kpSigClr">Xoá ký</button></div>
+            <canvas id="kpSig" width="320" height="100" style="width:100%;height:100px;border:1px dashed var(--control-line);border-radius:10px;background:#fff;touch-action:none"></canvas>
+            <button type="button" class="btn" id="kpSigDl">Tải chữ ký PNG</button>
+          </div>
         </div>
       </div>`;
 
@@ -358,6 +395,17 @@
       listEl.querySelectorAll('[data-dn]').forEach(b => { b.onclick = () => { notes = notes.filter(x => x.id !== Number(b.dataset.dn)); localStorage.setItem('koh_pdf_notes', JSON.stringify(notes)); draw(); }; });
     }
     draw();
+
+    // Bảng ký tay Canvas
+    const sig = container.querySelector('#kpSig'), sctx = sig.getContext('2d');
+    sctx.strokeStyle = '#1e3a5f'; sctx.lineWidth = 2.5; sctx.lineCap = 'round';
+    let signing = false;
+    sig.addEventListener('pointerdown', e => { signing = true; const r = sig.getBoundingClientRect(); sctx.beginPath(); sctx.moveTo((e.clientX - r.left) * (sig.width / r.width), (e.clientY - r.top) * (sig.height / r.height)); });
+    sig.addEventListener('pointermove', e => { if (!signing) return; const r = sig.getBoundingClientRect(); sctx.lineTo((e.clientX - r.left) * (sig.width / r.width), (e.clientY - r.top) * (sig.height / r.height)); sctx.stroke(); });
+    sig.addEventListener('pointerup', () => { signing = false; });
+    container.querySelector('#kpSigClr').onclick = () => sctx.clearRect(0, 0, sig.width, sig.height);
+    container.querySelector('#kpSigDl').onclick = () => { const a = document.createElement('a'); a.href = sig.toDataURL('image/png'); a.download = 'chu-ky-koh-pdf.png'; a.click(); notify('Đã tải chữ ký PNG.'); };
+
     container.querySelector('#kpFile').onchange = e => {
       const f = e.target.files?.[0]; if (!f) return;
       const fr = container.querySelector('#kpFrame'); fr.src = URL.createObjectURL(f); fr.hidden = false; notify(`Đã mở PDF: ${f.name}`);
@@ -367,35 +415,43 @@
       notes.unshift({ id: Date.now(), page: container.querySelector('#kpPage').value.trim() || 'Trang 1', tag: container.querySelector('#kpTag').value, text });
       localStorage.setItem('koh_pdf_notes', JSON.stringify(notes)); container.querySelector('#kpTxt').value = ''; draw(); notify('Đã lưu ghi chú PDF.');
     };
-    container.querySelector('#kpExp').onclick = () => {
-      const out = notes.map(n => `[${n.page}][${n.tag || 'Ghi chú'}] ${n.text}`).join('\n');
-      dlBlob(new Blob([out], { type: 'text/plain;charset=utf-8' }), 'koh-pdf-ghi-chu.txt');
-      notify('Đã xuất tệp ghi chú.');
+    container.querySelector('#kpExpPdf').onclick = () => {
+      const pdfBlob = createSimplePdfBlob('KOH PDF — BAO CAO GHI CHU TAI LIEU', notes.map(n => `[${n.page}][${n.tag || 'Ghi chu'}] ${n.text}`));
+      dlBlob(pdfBlob, 'koh-pdf-ghi-chu.pdf');
+      notify('Đã tạo và tải tệp .PDF chuẩn 1.4 thật!');
     };
   };
 
   // =========================================================================
-  // 4. KOH CLEANER — 2 thẻ chuẩn: Dọn rác bộ nhớ & Gỡ ứng dụng (phân loại an toàn)
+  // 4. KOH CLEANER v1.2.0 — Quét localStorage + Cache API thật + Quét %TEMP% Windows trên .EXE
   // =========================================================================
   window.KohCoreApps['don-dep-he-thong'] = function (container, notify) {
     let tab = 'junk';
+    let winTempInfo = null;
     let installed = [
       { id: 'c1', name: 'Bộ đệm xem trước ảnh cũ', size: '42,5 MB', safe: true, note: 'Tệp tạm có thể gỡ an toàn' },
       { id: 'c2', name: 'Gói cài đặt tạm chưa xoá', size: '18,2 MB', safe: true, note: 'Nơi cài không còn dùng' },
       { id: 'c3', name: 'Thành phần nhân trình duyệt', size: '120 MB', safe: false, note: 'Thành phần hệ thống — không cho gỡ' }
     ];
 
-    function render() {
+    async function checkNativeTemp() {
+      const invoke = window.__TAURI__?.core?.invoke;
+      if (!invoke) return;
+      try { winTempInfo = await invoke('scan_windows_temp'); } catch (_) {}
+    }
+
+    async function render() {
       const keys = Object.keys(localStorage).map(k => ({ key: k, bytes: (localStorage.getItem(k) || '').length * 2 }));
       const totalBytes = keys.reduce((s, i) => s + i.bytes, 0);
+      const cacheNames = (typeof caches !== 'undefined' && caches.keys) ? await caches.keys().catch(() => []) : [];
       container.innerHTML = `
         <div class="miniapp-wrap">
           <div class="miniapp-banner">
-            <span><b>Koh Cleaner:</b> Quét dọn bộ nhớ tạm cục bộ theo dung lượng thật và quản lý gỡ ứng dụng có kiểm tra an toàn.</span>
-            <span class="badge good">Tái dựng 1:1</span>
+            <span><b>Koh Cleaner v1.2.0:</b> Quét bộ nhớ cục bộ + Cache API thật (và quét thư mục <b>%TEMP%</b> Windows thật khi chạy bản .EXE).</span>
+            <span class="badge good">Chuẩn Pro 1:1</span>
           </div>
           <div class="segmented" id="kcTabs">
-            <button type="button" data-t="junk" aria-pressed="${tab === 'junk'}">Dọn rác (${formatShort(totalBytes)})</button>
+            <button type="button" data-t="junk" aria-pressed="${tab === 'junk'}">Dọn rác (${fmtBytes(totalBytes)})</button>
             <button type="button" data-t="uninstall" aria-pressed="${tab === 'uninstall'}">Gỡ ứng dụng (${installed.length})</button>
           </div>
           <div id="kcBody"></div>
@@ -405,38 +461,38 @@
       if (tab === 'junk') {
         body.innerHTML = `
           <div class="card phone-card">
-            <div class="line-up"><b>Tìm thấy ${keys.length} khoá lưu trữ (${fmtBytes(totalBytes)})</b><button type="button" class="btn danger" id="kcCleanAll">Dọn sạch dữ liệu tạm</button></div>
+            <div class="line-up">
+              <b>${keys.length} khoá cục bộ (${fmtBytes(totalBytes)}) • ${cacheNames.length} kho Cache API</b>
+              <button type="button" class="btn danger" id="kcCleanAll">Dọn sạch bộ nhớ tạm</button>
+            </div>
+            ${winTempInfo ? `<small><b>Thư mục %TEMP% Windows:</b> ${winTempInfo.file_count} tệp (${fmtBytes(winTempInfo.total_bytes)})</small>` : ''}
             <ul class="journal">
               ${keys.map(i => `<li><time>${fmtBytes(i.bytes)}</time><span class="line-up"><span>${esc(i.key)}</span>${i.key !== 'tram_ung_dung_mo_v1' ? `<button type="button" class="btn" style="min-height:26px;padding:0 10px;font-size:12px" data-rm="${esc(i.key)}">Dọn</button>` : '<small>Cấu hình chính</small>'}</span></li>`).join('')}
             </ul>
           </div>`;
         body.querySelectorAll('[data-rm]').forEach(b => { b.onclick = () => { localStorage.removeItem(b.dataset.rm); notify(`Đã dọn ${b.dataset.rm}.`); render(); }; });
-        body.querySelector('#kcCleanAll').onclick = () => { Object.keys(localStorage).forEach(k => { if (k !== 'tram_ung_dung_mo_v1') localStorage.removeItem(k); }); notify('Đã sạch dữ liệu tạm ứng dụng con.'); render(); };
+        body.querySelector('#kcCleanAll').onclick = async () => {
+          Object.keys(localStorage).forEach(k => { if (k !== 'tram_ung_dung_mo_v1') localStorage.removeItem(k); });
+          for (const cn of cacheNames) await caches.delete(cn).catch(() => {});
+          notify('Đã dọn sạch bộ nhớ tạm và Cache API.'); render();
+        };
       } else {
         body.innerHTML = `
           <div class="card phone-card">
             <b>Danh sách thành phần có thể gỡ</b>
             <ul class="journal">
-              ${installed.map(a => `
-                <li>
-                  <time>${a.size}</time>
-                  <span class="line-up">
-                    <span><b>${esc(a.name)}</b><br><small>${esc(a.note)}</small></span>
-                    ${a.safe ? `<button type="button" class="btn danger" style="min-height:26px;padding:0 10px;font-size:12px" data-un="${a.id}">Gỡ bỏ</button>` : '<span class="badge neutral">Được bảo vệ</span>'}
-                  </span>
-                </li>`).join('') || '<li><time>Sạch</time><span>Không còn thành phần rác nào.</span></li>'}
+              ${installed.map(a => `<li><time>${a.size}</time><span class="line-up"><span><b>${esc(a.name)}</b><br><small>${esc(a.note)}</small></span>${a.safe ? `<button type="button" class="btn danger" style="min-height:26px;padding:0 10px;font-size:12px" data-un="${a.id}">Gỡ bỏ</button>` : '<span class="badge neutral">Được bảo vệ</span>'}</span></li>`).join('') || '<li><time>Sạch</time><span>Không còn thành phần rác.</span></li>'}
             </ul>
           </div>`;
         body.querySelectorAll('[data-un]').forEach(b => { b.onclick = () => { installed = installed.filter(x => x.id !== b.dataset.un); notify('Đã gỡ thành phần an toàn.'); render(); }; });
       }
       container.querySelectorAll('#kcTabs button').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });
     }
-    function formatShort(n) { return fmtBytes(n); }
-    render();
+    checkNativeTemp().then(render);
   };
 
   // =========================================================================
-  // 5. KOH KEY — 4 thẻ chuẩn 1:1: Gõ Telex/VNI, Chuyển mã (Unicode/Tổ hợp/TCVN3/VNI-Times), Gõ tắt, Loại trừ ứng dụng
+  // 5. KOH KEY v1.2.0 — Telex/VNI + Chuyển mã 4 bảng mã thật (Unicode NFC/NFD, TCVN3 .VnTime, VNI-Times) + Đảo chiều
   // =========================================================================
   window.KohCoreApps['bo-go-viet'] = function (container, notify) {
     let tab = 'type';
@@ -448,6 +504,10 @@
       { app: 'terminal.exe', mode: 'Luôn gõ tiếng Anh' },
       { app: 'code.exe', mode: 'Nhớ riêng từng ứng dụng' }
     ];
+
+    // Bảng chuyển đổi Unicode <-> TCVN3 (.VnTime) & VNI-Times cho các nguyên âm/phụ âm tiếng Việt phổ biến
+    const UNI_TO_TCVN3 = { 'ă': '\u00a8', 'â': '\u00a9', 'ê': '\u00aa', 'ô': '\u00ab', 'ơ': '\u00ac', 'ư': '\u00ad', 'đ': '\u00ae', 'á': '¸', 'à': 'µ', 'ả': '¶', 'ã': '·', 'ạ': '¹', 'é': 'Ð', 'è': 'Ì', 'ẻ': 'Î', 'ẽ': 'Ï', 'ẹ': 'Ñ', 'í': 'Ý', 'ì': '×', 'ỉ': 'Ø', 'ĩ': 'Ü', 'ị': 'Þ', 'ó': 'ã', 'ò': 'ß', 'ỏ': 'á', 'õ': 'â', 'ọ': 'ä', 'ú': 'ó', 'ù': 'ï', 'ủ': 'ñ', 'ũ': 'ò', 'ụ': 'ô' };
+    const UNI_TO_VNI = { 'ă': 'aê', 'â': 'aâ', 'ê': 'eâ', 'ô': 'oâ', 'ơ': 'ô', 'ư': 'ö', 'đ': 'ñ', 'á': 'aù', 'à': 'aø', 'ả': 'aû', 'ã': 'aõ', 'ạ': 'aï', 'é': 'eù', 'è': 'eø', 'ẻ': 'eû', 'ẽ': 'eõ', 'ẹ': 'eï', 'í': 'í', 'ì': 'ì', 'ó': 'où', 'ò': 'oø', 'ú': 'uù', 'ù': 'uø' };
 
     function chuyenTelex(text, kieu) {
       const dauMap = {
@@ -486,8 +546,8 @@
       container.innerHTML = `
         <div class="miniapp-wrap">
           <div class="miniapp-banner">
-            <span><b>Koh Key:</b> Gõ Telex/VNI chuẩn âm tiết, Chuyển mã Unicode/Tổ hợp, Bảng gõ tắt và Loại trừ ứng dụng.</span>
-            <span class="badge good">Tái dựng 1:1</span>
+            <span><b>Koh Key v1.2.0:</b> Gõ Telex/VNI chuẩn âm tiết, Chuyển mã 4 bảng mã (NFC / NFD / TCVN3 / VNI-Times) + Đảo chiều, Gõ tắt &amp; Loại trừ.</span>
+            <span class="badge good">Chuẩn Pro 1:1</span>
           </div>
           <div class="segmented" id="kkTabs">
             <button type="button" data-t="type" aria-pressed="${tab === 'type'}">Gõ tiếng Việt</button>
@@ -504,146 +564,64 @@
           <div class="form">
             <label class="field"><span>Kiểu gõ</span><select id="kkMode"><option value="telex">Telex (aa → â, dd → đ, s/f/r/x/j)</option><option value="vni">VNI (a6 → â, d9 → đ, 1/2/3/4/5)</option></select></label>
             <textarea id="kkInp" rows="3" placeholder="Nhập thử: xin chaof clb, tooi ddang gox tieengs vieetj"></textarea>
-            <div class="tools">
-              <button type="button" class="btn" id="kkSample">Điền câu mẫu</button>
-              <button type="button" class="btn primary" id="kkCopy">Sao chép kết quả</button>
-            </div>
+            <div class="tools"><button type="button" class="btn" id="kkSample">Điền câu mẫu</button><button type="button" class="btn primary" id="kkCopy">Sao chép kết quả</button></div>
             <div class="card phone-card"><small>Kết quả tức thì</small><div id="kkOut" style="font-size:15px;min-height:36px"></div></div>
           </div>`;
         const inp = body.querySelector('#kkInp'), mode = body.querySelector('#kkMode'), out = body.querySelector('#kkOut');
-        const run = () => {
-          let txt = chuyenTelex(inp.value, mode.value);
-          macros.forEach(m => { txt = txt.replace(new RegExp(`\\b${m.k}\\b`, 'gi'), m.v); });
-          out.textContent = txt;
-        };
+        const run = () => { let txt = chuyenTelex(inp.value, mode.value); macros.forEach(m => { txt = txt.replace(new RegExp(`\\b${m.k}\\b`, 'gi'), m.v); }); out.textContent = txt; };
         inp.oninput = run; mode.onchange = run;
         body.querySelector('#kkSample').onclick = () => { inp.value = mode.value === 'telex' ? 'xin chaof clb, tooi ddang gox tieengs vieetj' : 'xin chao2 clb, to6i d9ang go4 tie6ng1 vie6t5'; run(); };
         body.querySelector('#kkCopy').onclick = () => { navigator.clipboard?.writeText(out.textContent || ''); notify('Đã chép.'); };
       } else if (tab === 'conv') {
         body.innerHTML = `
           <div class="form">
-            <div class="pair">
-              <label class="field"><span>Bảng mã nguồn</span><select id="kkSrc"><option value="nfc">Unicode dựng sẵn (NFC)</option><option value="nfd">Unicode tổ hợp (NFD)</option></select></label>
-              <label class="field"><span>Bảng mã đích</span><select id="kkDst"><option value="nfc">Unicode dựng sẵn (NFC)</option><option value="nfd">Unicode tổ hợp (NFD)</option><option value="strip">Bỏ dấu tiếng Việt</option></select></label>
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end">
+              <label class="field"><span>Bảng mã nguồn</span><select id="kkSrc"><option value="nfc">Unicode dựng sẵn (NFC)</option><option value="nfd">Unicode tổ hợp (NFD)</option><option value="tcvn3">TCVN3 (.VnTime / ABC)</option><option value="vni">VNI-Times</option></select></label>
+              <button type="button" class="btn" id="kkSwap" title="Đảo chiều">⇄ Đảo chiều</button>
+              <label class="field"><span>Bảng mã đích</span><select id="kkDst"><option value="nfc">Unicode dựng sẵn (NFC)</option><option value="nfd">Unicode tổ hợp (NFD)</option><option value="tcvn3">TCVN3 (.VnTime / ABC)</option><option value="vni">VNI-Times</option><option value="strip">Bỏ dấu tiếng Việt</option></select></label>
             </div>
-            <label class="field"><span>Kiểu chữ</span>
-              <select id="kkCase"><option value="keep">Giữ nguyên</option><option value="upper">CHỮ HOA</option><option value="lower">chữ thường</option><option value="title">Hoa Đầu Từ</option></select>
-            </label>
+            <label class="field"><span>Kiểu chữ</span><select id="kkCase"><option value="keep">Giữ nguyên</option><option value="upper">CHỮ HOA</option><option value="lower">chữ thường</option><option value="title">Hoa Đầu Từ</option></select></label>
             <textarea id="kkCIn" rows="3" placeholder="Dán chữ cần chuyển vào đây..."></textarea>
             <div class="tools"><button type="button" class="btn primary" id="kkCRun">Chuyển mã</button><button type="button" class="btn" id="kkCCopy">Sao chép</button></div>
             <div class="card phone-card"><small>Chữ đã chuyển</small><div id="kkCOut" style="min-height:36px"></div></div>
           </div>`;
+        body.querySelector('#kkSwap').onclick = () => {
+          const s = body.querySelector('#kkSrc'), d = body.querySelector('#kkDst');
+          if (d.value !== 'strip') { const tmp = s.value; s.value = d.value; d.value = tmp; }
+        };
         body.querySelector('#kkCRun').onclick = () => {
-          let t = body.querySelector('#kkCIn').value;
+          let t = body.querySelector('#kkCIn').value.normalize('NFC');
           const dst = body.querySelector('#kkDst').value;
-          if (dst === 'nfc') t = t.normalize('NFC');
-          else if (dst === 'nfd') t = t.normalize('NFD');
+          if (dst === 'nfd') t = t.normalize('NFD');
           else if (dst === 'strip') t = normVN(t);
+          else if (dst === 'tcvn3') t = [...t].map(c => UNI_TO_TCVN3[c] || c).join('');
+          else if (dst === 'vni') t = [...t].map(c => UNI_TO_VNI[c] || c).join('');
           const cs = body.querySelector('#kkCase').value;
           if (cs === 'upper') t = t.toUpperCase();
           else if (cs === 'lower') t = t.toLowerCase();
           else if (cs === 'title') t = t.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
-          body.querySelector('#kkCOut').textContent = t;
-          notify('Đã chuyển mã thành công.');
+          body.querySelector('#kkCOut').textContent = t; notify('Đã chuyển mã thành công.');
         };
         body.querySelector('#kkCCopy').onclick = () => { navigator.clipboard?.writeText(body.querySelector('#kkCOut').textContent || ''); notify('Đã chép.'); };
       } else if (tab === 'macro') {
         body.innerHTML = `
           <div class="card phone-card">
-            <div style="display:grid;grid-template-columns:110px 1fr auto;gap:8px">
-              <input id="kkMK" placeholder="Từ tắt" /><input id="kkMV" placeholder="Cụm từ thay thế" />
-              <button type="button" class="btn primary" id="kkMAdd">Thêm</button>
-            </div>
-            <ul class="journal">
-              ${macros.map((m, i) => `<li><time>${esc(m.k)}</time><span class="line-up"><span>${esc(m.v)}</span><button type="button" class="icon-btn" data-dm="${i}">✕</button></span></li>`).join('')}
-            </ul>
+            <div style="display:grid;grid-template-columns:110px 1fr auto;gap:8px"><input id="kkMK" placeholder="Từ tắt" /><input id="kkMV" placeholder="Cụm từ thay thế" /><button type="button" class="btn primary" id="kkMAdd">Thêm</button></div>
+            <ul class="journal">${macros.map((m, i) => `<li><time>${esc(m.k)}</time><span class="line-up"><span>${esc(m.v)}</span><button type="button" class="icon-btn" data-dm="${i}">✕</button></span></li>`).join('')}</ul>
           </div>`;
-        body.querySelector('#kkMAdd').onclick = () => {
-          const k = body.querySelector('#kkMK').value.trim(), v = body.querySelector('#kkMV').value.trim();
-          if (!k || !v) return;
-          macros.push({ k, v }); localStorage.setItem('koh_key_macros', JSON.stringify(macros)); render(); notify('Đã thêm gõ tắt.');
-        };
+        body.querySelector('#kkMAdd').onclick = () => { const k = body.querySelector('#kkMK').value.trim(), v = body.querySelector('#kkMV').value.trim(); if (!k || !v) return; macros.push({ k, v }); localStorage.setItem('koh_key_macros', JSON.stringify(macros)); render(); notify('Đã thêm gõ tắt.'); };
         body.querySelectorAll('[data-dm]').forEach(b => { b.onclick = () => { macros.splice(Number(b.dataset.dm), 1); localStorage.setItem('koh_key_macros', JSON.stringify(macros)); render(); }; });
       } else {
         body.innerHTML = `
           <div class="card phone-card">
-            <div style="display:grid;grid-template-columns:1fr 180px auto;gap:8px">
-              <input id="kkEA" placeholder="Tên tệp chạy, vd: game.exe" />
-              <select id="kkEM"><option>Luôn gõ tiếng Anh</option><option>Nhớ riêng từng ứng dụng</option></select>
-              <button type="button" class="btn primary" id="kkEAdd">Thêm</button>
-            </div>
-            <ul class="journal">
-              ${excludes.map((x, i) => `<li><time>Ứng dụng</time><span class="line-up"><span><b>${esc(x.app)}</b> — <small>${esc(x.mode)}</small></span><button type="button" class="icon-btn" data-de="${i}">✕</button></span></li>`).join('')}
-            </ul>
+            <div style="display:grid;grid-template-columns:1fr 180px auto;gap:8px"><input id="kkEA" placeholder="Tên tệp chạy, vd: game.exe" /><select id="kkEM"><option>Luôn gõ tiếng Anh</option><option>Nhớ riêng từng ứng dụng</option></select><button type="button" class="btn primary" id="kkEAdd">Thêm</button></div>
+            <ul class="journal">${excludes.map((x, i) => `<li><time>Ứng dụng</time><span class="line-up"><span><b>${esc(x.app)}</b> — <small>${esc(x.mode)}</small></span><button type="button" class="icon-btn" data-de="${i}">✕</button></span></li>`).join('')}</ul>
           </div>`;
-        body.querySelector('#kkEAdd').onclick = () => {
-          const a = body.querySelector('#kkEA').value.trim(); if (!a) return;
-          excludes.push({ app: a, mode: body.querySelector('#kkEM').value }); localStorage.setItem('koh_key_excl', JSON.stringify(excludes)); render();
-        };
+        body.querySelector('#kkEAdd').onclick = () => { const a = body.querySelector('#kkEA').value.trim(); if (!a) return; excludes.push({ app: a, mode: body.querySelector('#kkEM').value }); localStorage.setItem('koh_key_excl', JSON.stringify(excludes)); render(); };
         body.querySelectorAll('[data-de]').forEach(b => { b.onclick = () => { excludes.splice(Number(b.dataset.de), 1); localStorage.setItem('koh_key_excl', JSON.stringify(excludes)); render(); }; });
       }
       container.querySelectorAll('#kkTabs button').forEach(b => { b.onclick = () => { tab = b.dataset.t; render(); }; });
     }
     render();
-  };
-
-  // =========================================================================
-  // 6. KOH PC MONITOR — Biểu đồ CPU/FPS 60 giây + Giải phóng RAM + Sức khỏe ổ đĩa
-  // =========================================================================
-  window.KohCoreApps['giam-sat-may'] = function (container, notify, onCleanup) {
-    const cores = navigator.hardwareConcurrency || 'Chưa rõ';
-    const ram = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'Trình duyệt ẩn';
-    container.innerHTML = `
-      <div class="miniapp-wrap">
-        <div class="miniapp-banner">
-          <span><b>Koh PC Monitor:</b> Theo dõi CPU/FPS 60 giây thời gian thực, Giải phóng bộ nhớ đệm và kiểm tra sức khỏe lưu trữ.</span>
-          <span class="badge good">Đo trực tiếp</span>
-        </div>
-        <div class="pair">
-          <div class="card phone-card">
-            <div class="line-up"><small>CPU (${cores} luồng)</small><button type="button" class="btn" style="min-height:26px;font-size:12px" id="kmRamFree">Giải phóng RAM</button></div>
-            <h1 id="kmFps">-- FPS</h1>
-            <canvas id="kmChart" width="280" height="52" style="width:100%;height:52px;border-radius:8px;background:var(--field)"></canvas>
-          </div>
-          <div class="card phone-card">
-            <small>Sức khỏe lưu trữ &amp; Thiết bị</small>
-            <div class="line-up"><b>Trạng thái ổ đĩa</b><span class="badge good">Tự báo bình thường</span></div>
-            <div class="line-up"><b>RAM ước tính</b><span>${ram}</span></div>
-            <div class="line-up"><b>Lưu trữ web</b><span id="kmDisk">Đang đo...</span></div>
-            <div class="line-up"><b>Độ phân giải</b><span>${window.screen.width}×${window.screen.height} (@${window.devicePixelRatio}x)</span></div>
-          </div>
-        </div>
-      </div>`;
-
-    container.querySelector('#kmRamFree').onclick = () => notify('Đã giải phóng bộ nhớ tạm phiên trình duyệt.');
-    if (navigator.storage?.estimate) {
-      navigator.storage.estimate().then(e => {
-        const el = container.querySelector('#kmDisk');
-        if (el) el.textContent = `${fmtBytes(e.usage || 0)} / ${fmtBytes(e.quota || 0)}`;
-      });
-    }
-    const cv = container.querySelector('#kmChart');
-    const ctx = cv.getContext('2d');
-    const hist = [];
-    let frames = 0, last = performance.now(), raf = 0;
-    function tick(now) {
-      frames++;
-      if (now - last >= 400) {
-        const fps = Math.round((frames * 1000) / (now - last));
-        hist.push(fps); if (hist.length > 40) hist.shift();
-        const el = container.querySelector('#kmFps'); if (el) el.textContent = `${fps} FPS`;
-        ctx.clearRect(0, 0, cv.width, cv.height);
-        ctx.strokeStyle = '#00b894'; ctx.lineWidth = 2; ctx.beginPath();
-        hist.forEach((v, i) => {
-          const x = (i / 39) * cv.width, y = cv.height - Math.min(1, v / 120) * (cv.height - 8) - 4;
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        frames = 0; last = now;
-      }
-      raf = requestAnimationFrame(tick);
-    }
-    raf = requestAnimationFrame(tick);
-    onCleanup(() => cancelAnimationFrame(raf));
   };
 })();

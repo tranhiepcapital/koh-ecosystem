@@ -74,23 +74,23 @@ jobs:
             @{ group = $a.group; about = $a.about } | ConvertTo-Json -Compress | Set-Content -Encoding UTF8 (Join-Path $dir "koh-app.json")
           }
 
-      - name: Tạo bộ cài đặt Windows NSIS (Koh-Ecosystem-Setup-1.1.0.exe)
+      - name: Tạo bộ cài đặt Windows NSIS (Koh-Ecosystem-Setup-1.2.0.exe)
         working-directory: desktop
         shell: pwsh
         run: |
           $nsis = "C:\Program Files (x86)\NSIS\makensis.exe"
           if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress | Out-Null }
           & $nsis installer.nsi
-          Move-Item -Force "Koh-Ecosystem-Setup-1.1.0.exe" "release-assets/Koh-Ecosystem-Setup-1.1.0.exe"
+          Move-Item -Force "Koh-Ecosystem-Setup-1.2.0.exe" "release-assets/Koh-Ecosystem-Setup-1.2.0.exe"
 
-      - name: Phát hành trọn bộ 18 tệp .exe lên GitHub Releases (v1.1.0)
+      - name: Phát hành trọn bộ 18 tệp .exe lên GitHub Releases (v1.2.0)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: Koh Ecosystem v1.1.0 (Bộ cài Windows + 16 Koh *.exe)
+          tag_name: v1.2.0
+          name: Koh Ecosystem v1.2.0 (Bộ cài Windows + 16 Koh *.exe chuẩn Pro)
           body: |
-            Bộ cài đặt Windows chính thức cho **Koh Ecosystem v1.1.0**:
-            - `Koh-Ecosystem-Setup-1.1.0.exe`: Bộ cài đặt trọn gói (gồm `Koh OS.exe` + 16 ứng dụng `Koh *.exe` + `Go-cai-dat.exe`).
-            - 16 tệp `.exe` chạy độc lập từng ứng dụng (`Koh-Mail.exe`, `Koh-Office.exe`, `Koh-Light.exe`, ...).
+            Bộ cài đặt Windows chính thức cho **Koh Ecosystem v1.2.0**:
+            - `Koh-Ecosystem-Setup-1.2.0.exe`: Bộ cài đặt trọn gói (gồm `Koh OS.exe` + 16 ứng dụng `Koh *.exe` + `Go-cai-dat.exe`).
+            - 16 tệp `.exe` chạy độc lập từng ứng dụng chuẩn Pro v1.2.0 (`Koh-Mail.exe`, `Koh-Office.exe`, `Koh-PDF.exe`, `Koh-Light.exe`, `Koh-Video.exe`, `Koh-Zip.exe`, `Koh-PC-Monitor.exe`, ...).
           files: desktop/release-assets/*.exe
           overwrite_files: true
