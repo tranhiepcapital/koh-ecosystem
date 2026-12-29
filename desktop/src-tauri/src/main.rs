@@ -135,6 +135,53 @@ fn open_folder(path: String) -> Result<(), String> {
         .map_err(|e| format!("Không mở được thư mục: {}", e))
 }
 
+#[tauri::command]
+fn scan_media_folder(folder: String) -> Result<Vec<String>, String> {
+    let mut files = Vec::new();
+    let entries = fs::read_dir(&folder).map_err(|e| format!("Không đọc được thư mục: {}", e))?;
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if let Some(ext) = p.extension().and_then(|s| s.to_str()) {
+            let e = ext.to_lowercase();
+            if matches!(
+                e.as_str(),
+                "jpg" | "jpeg" | "png" | "webp" | "dng" | "cr2" | "cr3" | "nef" | "arw" | "mp4" | "webm" | "mov"
+            ) {
+                files.push(p.to_string_lossy().to_string());
+            }
+        }
+    }
+    Ok(files)
+}
+
+#[tauri::command]
+fn export_video_ffmpeg(input: String, output: String, start: f64, duration: f64) -> Result<String, String> {
+    let status = Command::new("ffmpeg")
+        .args([
+            "-y",
+            "-ss",
+            &format!("{:.3}", start),
+            "-i",
+            &input,
+            "-t",
+            &format!("{:.3}", duration),
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-c:a",
+            "aac",
+            &output,
+        ])
+        .status()
+        .map_err(|e| format!("Không gọi được ffmpeg trên máy: {}", e))?;
+    if status.success() {
+        Ok(output)
+    } else {
+        Err(format!("ffmpeg thoát với mã lỗi {:?}", status.code()))
+    }
+}
+
 fn main() {
     let (exe_name, app_id, _) = current_app_context();
     tauri::Builder::default()
@@ -153,7 +200,9 @@ fn main() {
             get_host_info,
             list_installed_apps,
             launch_exe,
-            open_folder
+            open_folder,
+            scan_media_folder,
+            export_video_ffmpeg
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khởi chạy Koh Ecosystem");

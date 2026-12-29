@@ -32,10 +32,10 @@
 
     { id: 'chuyen-doi', name: 'Koh Convert', group: 'Công cụ', about: 'Đổi định dạng PNG/JPEG/WebP, đổi kích thước và nén dung lượng ảnh', version: '1.1.0', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
     { id: 'quan-ly-tep', name: 'Koh Files', group: 'Công cụ', about: 'Duyệt, cắt, chép, dán, đổi tên, thùng rác, hoàn tác và tìm không dấu', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'folder' },
-    { id: 'chinh-sua-anh', name: 'Koh Light', group: 'Công cụ', about: 'Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI', version: '1.1.0', color: '#ee7fac', pinned: true, fresh: 'updated', icon: 'photo' },
+    { id: 'chinh-sua-anh', name: 'Koh Light', group: 'Công cụ', about: 'Đọc ảnh & RAW/EXIF thật, 8 kênh HSL đầy đủ, vẽ Mặt nạ cọ, biểu đồ RGB, AI API và Xuất ảnh', version: '1.2.0', color: '#ee7fac', pinned: true, fresh: 'updated', icon: 'photo' },
     { id: 'may-chu-proxy', name: 'Koh Proxy', group: 'Công cụ', about: 'Cấu hình HTTP & SOCKS5 IPv4/IPv6, xuất tệp .PAC và xác thực 6 số', version: '1.1.0', color: '#46546a', pinned: false, fresh: 'updated', icon: 'network' },
     { id: 'dieu-khien-tu-xa', name: 'Koh Remote', group: 'Công cụ', about: 'Mã phiên 9 số và xem/chia sẻ màn hình máy tính từ xa', version: '1.1.0', color: '#6a4ce2', pinned: false, fresh: 'updated', icon: 'remote' },
-    { id: 'bien-tap-phim', name: 'Koh Video', group: 'Công cụ', about: 'Dòng thời gian cắt tại vạch phát, phụ đề, hoàn tác và chụp đứng hình PNG', version: '1.1.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'video' },
+    { id: 'bien-tap-phim', name: 'Koh Video', group: 'Công cụ', about: 'Dòng thời gian đa đoạn có vạch phát, cắt/bỏ trước-sau, phụ đề .SRT, đứng hình PNG và xuất phim thật', version: '1.2.0', color: '#f47230', pinned: true, fresh: 'updated', icon: 'video' },
     { id: 'nen-giai-nen', name: 'Koh Zip', group: 'Công cụ', about: 'Nén .ZIP, soi mục lục chống đường dẫn độc hại và lịch sử an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'zip' },
 
     { id: 'trinh-phat-nhac', name: 'Koh Music', group: 'Giải trí', about: 'Phát nhạc cục bộ, bộ chỉnh âm 5 mẫu chuẩn, hẹn giờ tắt và lời bài hát', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'music' }

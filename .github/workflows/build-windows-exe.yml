@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path desktop/dist | Out-Null
-          Copy-Item index.html, styles.css, app.js, miniapps.js, koh-light.js, koh-apps-core.js, koh-apps-tools.js desktop/dist/
+          Copy-Item index.html, styles.css, app.js, miniapps.js, koh-light.js, koh-video.js, koh-apps-core.js, koh-apps-tools.js desktop/dist/
 
       - name: Biên dịch nhân Tauri 2 (Windows x64 .exe)
         working-directory: desktop/src-tauri

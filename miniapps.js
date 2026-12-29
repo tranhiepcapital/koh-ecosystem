@@ -7,6 +7,10 @@
       window.renderKohLight(container, notify, onCleanup);
       return;
     }
+    if (app.id === 'bien-tap-phim' && typeof window.renderKohVideo === 'function') {
+      window.renderKohVideo(container, notify, onCleanup);
+      return;
+    }
     if (window.KohCoreApps && typeof window.KohCoreApps[app.id] === 'function') {
       window.KohCoreApps[app.id](container, notify, onCleanup);
       return;
