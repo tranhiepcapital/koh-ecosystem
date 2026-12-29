@@ -17,28 +17,28 @@
     'Giải trí': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
   };
 
-  // Danh sách 16 ứng dụng mặc định (tái dựng sạch 100%, không dấu vết tên gốc)
+  // Danh sách 16 ứng dụng đồng bộ tiền tố Koh (tái dựng sạch 100%, không dấu vết tên gốc)
   const DEFAULT_APPS = [
-    { id: 'thu-dien-tu', name: 'Hộp Thư Ngoại Tuyến', group: 'Văn phòng', about: 'Đọc, soạn và tìm thư của nhiều tài khoản, hoàn tác gửi, đọc được khi mất mạng', version: '1.0.4', color: '#257de0', pinned: true, fresh: 'no', icon: 'mail' },
-    { id: 'van-phong', name: 'Bộ Văn Phòng', group: 'Văn phòng', about: 'Văn bản, bảng tính, trình chiếu gọn nhẹ và lưu cục bộ', version: '1.0.2', color: '#1e3a5f', pinned: true, fresh: 'no', icon: 'doc' },
-    { id: 'tai-lieu-pdf', name: 'Tài Liệu PDF', group: 'Văn phòng', about: 'Đọc, sửa, ghi chú PDF nhanh ngay trên trình duyệt', version: '1.0.3', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'pdf' },
+    { id: 'thu-dien-tu', name: 'Koh Mail', group: 'Văn phòng', about: 'Đọc, soạn và tìm thư nhiều tài khoản, hoàn tác gửi 5 giây, trợ lý viết thư', version: '1.1.0', color: '#257de0', pinned: true, fresh: 'updated', icon: 'mail' },
+    { id: 'van-phong', name: 'Koh Office', group: 'Văn phòng', about: 'Văn bản kèm kiểm tra Thể thức Nghị định 30, bảng tính và trình chiếu', version: '1.1.0', color: '#1e3a5f', pinned: true, fresh: 'updated', icon: 'doc' },
+    { id: 'tai-lieu-pdf', name: 'Koh PDF', group: 'Văn phòng', about: 'Đọc, đánh dấu phân loại và xuất ghi chú PDF theo số trang', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'pdf' },
 
-    { id: 'don-dep-he-thong', name: 'Dọn Dẹp Hệ Thống', group: 'Hệ thống', about: 'Dọn rác, dọn bộ nhớ tạm và quản lý ứng dụng', version: '1.0.1', color: '#00b894', pinned: false, fresh: 'no', icon: 'clean' },
-    { id: 'bo-go-viet', name: 'Bộ Gõ Tiếng Việt', group: 'Hệ thống', about: 'Gõ tiếng Việt Telex, VNI, gõ tắt và chuyển mã', version: '1.0.5', color: '#6a4ce2', pinned: true, fresh: 'new', icon: 'key' },
-    { id: 'giam-sat-may', name: 'Giám Sát Thiết Bị', group: 'Hệ thống', about: 'Theo dõi hiệu năng máy, khung hình và sức khỏe lưu trữ', version: '1.0.2', color: '#008a17', pinned: false, fresh: 'no', icon: 'cpu' },
+    { id: 'don-dep-he-thong', name: 'Koh Cleaner', group: 'Hệ thống', about: 'Dọn rác bộ nhớ tạm theo dung lượng thật và gỡ ứng dụng an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'clean' },
+    { id: 'bo-go-viet', name: 'Koh Key', group: 'Hệ thống', about: 'Gõ tiếng Việt Telex, VNI, chuyển mã Unicode/Tổ hợp, gõ tắt và loại trừ', version: '1.1.0', color: '#6a4ce2', pinned: true, fresh: 'updated', icon: 'key' },
+    { id: 'giam-sat-may', name: 'Koh PC Monitor', group: 'Hệ thống', about: 'Biểu đồ CPU/FPS 60 giây, giải phóng RAM và theo dõi sức khỏe lưu trữ', version: '1.1.0', color: '#008a17', pinned: false, fresh: 'updated', icon: 'cpu' },
 
-    { id: 'dong-bo-dam-may', name: 'Đồng Bộ Đám Mây', group: 'Internet', about: 'Chép tệp giữa máy tính, ổ đĩa mạng nội bộ và đám mây', version: '1.0.1', color: '#257de0', pinned: false, fresh: 'no', icon: 'cloud' },
-    { id: 'trinh-duyet-ho-so', name: 'Trình Duyệt Đa Hồ Sơ', group: 'Internet', about: 'Hồ sơ trình duyệt tách biệt, cấu hình chuyển tiếp và tài khoản', version: '1.0.0', color: '#f47230', pinned: false, fresh: 'no', icon: 'globe' },
+    { id: 'dong-bo-dam-may', name: 'Koh Drive', group: 'Internet', about: 'Chép tệp giữa máy, NAS và đám mây kèm hàng đợi và kiểm tra SHA-256', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'cloud' },
+    { id: 'trinh-duyet-ho-so', name: 'Koh Internet', group: 'Internet', about: 'Hồ sơ trình duyệt tách biệt, nhân bản/xuất JSON, proxy và tài khoản', version: '1.1.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'globe' },
 
-    { id: 'chuyen-doi', name: 'Đổi Định Dạng Tệp', group: 'Công cụ', about: 'Đổi định dạng ảnh, PDF, phim, âm thanh ngay trên máy', version: '1.0.3', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
-    { id: 'quan-ly-tep', name: 'Quản Lý Tệp', group: 'Công cụ', about: 'Duyệt, chép, chuyển, tìm tệp theo tên và xem dung lượng ổ đĩa', version: '1.0.4', color: '#257de0', pinned: false, fresh: 'no', icon: 'folder' },
+    { id: 'chuyen-doi', name: 'Koh Convert', group: 'Công cụ', about: 'Đổi định dạng PNG/JPEG/WebP, đổi kích thước và nén dung lượng ảnh', version: '1.1.0', color: '#f2a600', pinned: false, fresh: 'updated', icon: 'convert' },
+    { id: 'quan-ly-tep', name: 'Koh Files', group: 'Công cụ', about: 'Duyệt, cắt, chép, dán, đổi tên, thùng rác, hoàn tác và tìm không dấu', version: '1.1.0', color: '#257de0', pinned: false, fresh: 'updated', icon: 'folder' },
     { id: 'chinh-sua-anh', name: 'Koh Light', group: 'Công cụ', about: 'Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI', version: '1.1.0', color: '#ee7fac', pinned: true, fresh: 'updated', icon: 'photo' },
-    { id: 'may-chu-proxy', name: 'Chuyển Tiếp Mạng', group: 'Công cụ', about: 'Cấu hình chuyển tiếp IPv4 và IPv6 trên máy nội bộ', version: '1.0.0', color: '#46546a', pinned: false, fresh: 'no', icon: 'network' },
-    { id: 'dieu-khien-tu-xa', name: 'Điều Khiển Từ Xa', group: 'Công cụ', about: 'Xem và điều khiển máy tính từ xa trong mạng riêng', version: '1.0.1', color: '#6a4ce2', pinned: false, fresh: 'no', icon: 'remote' },
-    { id: 'bien-tap-phim', name: 'Biên Tập Phim', group: 'Công cụ', about: 'Cắt ghép, thêm chữ, phụ đề và xem trước phim', version: '1.0.2', color: '#f47230', pinned: false, fresh: 'no', icon: 'video' },
-    { id: 'nen-giai-nen', name: 'Nén & Giải Nén', group: 'Công cụ', about: 'Mở, giải nén và tạo tệp nén ZIP, 7Z, TAR', version: '1.0.3', color: '#00b894', pinned: false, fresh: 'no', icon: 'zip' },
+    { id: 'may-chu-proxy', name: 'Koh Proxy', group: 'Công cụ', about: 'Cấu hình HTTP & SOCKS5 IPv4/IPv6, xuất tệp .PAC và xác thực 6 số', version: '1.1.0', color: '#46546a', pinned: false, fresh: 'updated', icon: 'network' },
+    { id: 'dieu-khien-tu-xa', name: 'Koh Remote', group: 'Công cụ', about: 'Mã phiên 9 số và xem/chia sẻ màn hình máy tính từ xa', version: '1.1.0', color: '#6a4ce2', pinned: false, fresh: 'updated', icon: 'remote' },
+    { id: 'bien-tap-phim', name: 'Koh Video', group: 'Công cụ', about: 'Dòng thời gian cắt tại vạch phát, phụ đề, hoàn tác và chụp đứng hình PNG', version: '1.1.0', color: '#f47230', pinned: false, fresh: 'updated', icon: 'video' },
+    { id: 'nen-giai-nen', name: 'Koh Zip', group: 'Công cụ', about: 'Nén .ZIP, soi mục lục chống đường dẫn độc hại và lịch sử an toàn', version: '1.1.0', color: '#00b894', pinned: false, fresh: 'updated', icon: 'zip' },
 
-    { id: 'trinh-phat-nhac', name: 'Trình Phát Nhạc', group: 'Giải trí', about: 'Nghe nhạc trên máy, phát trực tuyến và theo dõi lời bài hát', version: '1.0.2', color: '#ec4647', pinned: false, fresh: 'no', icon: 'music' }
+    { id: 'trinh-phat-nhac', name: 'Koh Music', group: 'Giải trí', about: 'Phát nhạc cục bộ, bộ chỉnh âm 5 mẫu chuẩn, hẹn giờ tắt và lời bài hát', version: '1.1.0', color: '#ec4647', pinned: false, fresh: 'updated', icon: 'music' }
   ];
 
   const ICON_PATHS = {
@@ -66,13 +66,12 @@
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (raw && Array.isArray(raw.apps)) {
-        // Cập nhật tên Koh Light nếu đang dùng bộ nhớ cũ
-        const lightApp = raw.apps.find(a => a.id === 'chinh-sua-anh');
-        if (lightApp && lightApp.name === 'Phòng Ảnh Sáng') {
-          lightApp.name = 'Koh Light';
-          lightApp.version = '1.1.0';
-          lightApp.about = 'Quản lý thư viện, chỉnh màu 7 bảng, biểu đồ RGB, bộ chỉnh sẵn, xuất ảnh và AI';
-        }
+        // Đồng bộ tên tiền tố Koh & mô tả v1.1.0 cho cả 16 ứng dụng mặc định
+        const defMap = new Map(DEFAULT_APPS.map(d => [d.id, d]));
+        raw.apps.forEach(a => {
+          const d = defMap.get(a.id);
+          if (d) { a.name = d.name; a.about = d.about; a.version = d.version; }
+        });
         return raw;
       }
     } catch (_) {}
